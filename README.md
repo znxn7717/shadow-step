@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (15 cases, headless browser)
+# gameplay regression suite (22 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -98,9 +98,20 @@ contract.
 
 Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 `lethalEcho`, `needGems`, `spawn`, `exit`, `p` (platform [x,y,w,h]), `sp`
-(spike), `d` (door), `b` (floor button), `gem`, `txt` (sign text).
+(spike), `d` (door), `b` (floor button), `gem`, `txt` (sign text), plus the
+moving hazards `saw` ({x,y,range,v,vert?} — patrolling blade), `crush`
+({x,y,w,range,v} — slamming block) and `laser` ({x,y,len,per,on,vert?} —
+beam ON `on` seconds of every `per` seconds). All hazards are lethal to the
+player and move on a fixed rhythm derived from level time.
 
-## Current free levels
+## Scoring
+
+Winning a level scores `max(100, (1000 + level#*200) + timeBonus - deaths*100)`
+where `timeBonus = max(0, 500 - 10*seconds)`; the best score per level is
+kept in localStorage and the HUD (top right, under the timer) always shows
+the **running total across all cleared levels**.
+
+## The ten free levels
 
 | # | Level | Mechanic |
 |---|---|---|
@@ -109,6 +120,17 @@ Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 | 3 | No Standing | 5s delay + spikes; short hop by releasing Space early |
 | 4 | Team Up | record a shadow with E to hold the door — shadows are friendly here |
 | 5 | Treasure Box | prototype finale: 4s delay, 3 gems gate the exit |
+| 6 | Rolling Shadow | first **saw**: patrol blade on the floor, two routes past it |
+| 7 | Crusher Hall | three **crushers** with different rhythms + spikes between |
+| 8 | Laser Gap | first **lasers**: blinking beams gate crossings; 2 gems |
+| 9 | Gauntlet | saws + laser together, 4s lethal echoes, platform climb |
+| 10 | Final Trial | everything combined, 3s echo delay, 3 gems — hardest |
+
+Difficulty ramps with the level number: later levels combine more hazards,
+shorter lethal-echo intervals and gem requirements. The old best-run
+"ghost" (a dashed figure that froze in place once you passed your best
+time) was removed — it looked like a stuck shadow; lag echoes alone carry
+the race-your-past mechanic.
 
 ## Repository layout
 

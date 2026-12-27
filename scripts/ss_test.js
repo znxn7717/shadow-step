@@ -52,5 +52,33 @@
   // --- ghost & storage (ghost checked separately: needs a real rAF frame) ---
   T('best-run-saved',()=>{const b=lsGet('best',[]);return b[0]!==undefined&&b[0]>=0});
 
+  // --- regression: old best-run ghost froze in place as a stuck dashed figure ---
+  T('no-stuck-ghost',()=>{startLevel(1); G.bestRuns[1]=0.5; wait(2.5);
+    return typeof G.ghost==='undefined';});
+
+  // --- L6: saw kills ---
+  T('L6-saw-lethal',()=>{startLevel(5); const s=LEVELS[5].saw[0];
+    P.x=sawPos(s).x; P.y=641; contactTick(); return !P.alive;});
+  T('hazard-motion',()=>{const s=LEVELS[5].saw[0]; const t0=G.t;
+    G.t=0; const a=sawPos(s).x; G.t=1; const b=sawPos(s).x; G.t=t0;
+    return a!==b;});
+
+  // --- L7: crusher kills (frozen at its lowest point) ---
+  T('L7-crusher-lethal',()=>{startLevel(6); const c=LEVELS[6].crush[0];
+    G.t=c.range/c.v; // phase where the block is fully down
+    P.x=c.x+c.w/2; P.y=641; contactTick(); return !P.alive;});
+
+  // --- L8: laser kills when ON, safe when OFF ---
+  T('L8-laser-lethal',()=>{startLevel(7); const l=LEVELS[7].laser[0];
+    G.t=l.on/2; P.x=l.x+30; P.y=l.y+10; contactTick(); return !P.alive;});
+  T('L8-laser-safe-when-off',()=>{startLevel(7); const l=LEVELS[7].laser[0];
+    G.t=l.per-0.2; P.x=l.x+30; P.y=l.y+10; contactTick(); return P.alive;});
+
+  // --- scoring: L1 and L5 were won above; totals sum in the HUD ---
+  T('score-saved-and-summed',()=>{const s=lsGet('score',{});
+    const hud=document.querySelector('#hudScore span').textContent;
+    const shown=parseInt(hud.replace(/\D/g,''),10);
+    return s[0]!==undefined&&s[0]>=100&&shown===totalScore()&&shown>=s[0];});
+
   return R.join('\n');
 })()

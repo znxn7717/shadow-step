@@ -96,19 +96,42 @@ function drawEcho(x,y,face,col,alpha){
   drawRunner(x,y,face,1,col,1);
   ctx.restore();
 }
-function drawGhost(){
-  if(!G.ghost||!G.ghostOn||!P.alive)return;
-  const f=G.bestRuns[G.lv];if(typeof f!=='number')return;
-  const idx=Math.min(G.runTick-1,Math.floor(f*60));
-  if(idx<0)return;
-  drawEchoNoAura(G.ghost.x,G.ghost.y,'#fff',.25);
-}
-function drawEchoNoAura(x,y,col,a){
-  ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';
-  ctx.setLineDash([5,4]);
-  ctx.beginPath();ctx.moveTo(x,y-26);ctx.lineTo(x,y+2);ctx.stroke();
-  ctx.beginPath();ctx.arc(x,y-31,5,0,TAU);ctx.stroke();
+/* moving hazards — flat red (lethal accent), no glow/gradients */
+function drawSaw(s){
+  const p=sawPos(s);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(G.t*4);
+  ctx.fillStyle='#ff2e63';
+  ctx.beginPath();
+  for(let i=0;i<8;i++){const a=i/8*TAU;
+    ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);
+    ctx.lineTo(Math.cos(a+TAU/16)*10,Math.sin(a+TAU/16)*10);}
+  ctx.closePath();ctx.fill();
   ctx.restore();
+}
+function drawCrush(c){
+  const cy=crushPos(c);
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(c.x+c.w/2,c.y);ctx.lineTo(c.x+c.w/2,cy);ctx.stroke();
+  ctx.fillStyle='rgba(255,46,99,.15)';
+  ctx.fillRect(c.x,cy,c.w,26);
+  ctx.strokeStyle='#ff2e63';ctx.lineWidth=2.5;
+  ctx.strokeRect(c.x,cy,c.w,26);
+  ctx.fillStyle='#ff2e63';
+  ctx.beginPath();
+  const n=Math.floor(c.w/16);
+  for(let i=0;i<n;i++){const x=c.x+i*(c.w/n);
+    ctx.moveTo(x,cy+26);ctx.lineTo(x+(c.w/n)/2,cy+34);ctx.lineTo(x+(c.w/n),cy+26);}
+  ctx.fill();
+}
+function drawLaser(l){
+  const on=laserOn(l);
+  const x2=l.vert?l.x:l.x+l.len, y2=l.vert?l.y+l.len:l.y;
+  // emitter pads at both ends are always visible
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  ctx.fillRect(l.x-6,l.y-6,12,12);ctx.fillRect(x2-6,y2-6,12,12);
+  ctx.strokeStyle=on?'#ff2e63':'rgba(255,46,99,.25)';
+  ctx.lineWidth=on?8:2;
+  ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(x2,y2);ctx.stroke();
 }
 function drawSign(t){
   ctx.save();
@@ -140,6 +163,7 @@ function updateHUD(){
   document.querySelector('#hudDeaths span').textContent=faNum(G.deaths);
   document.querySelector('#hudDeaths small').textContent=lvl.echoEvery?faNum(lvl.echoEvery)+'s shadow delay':(lvl.freeRec?'free recording (E)':'');
   document.querySelector('#hudEchoes span').textContent='Shadows: '+faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
+  document.querySelector('#hudScore span').textContent='Score: '+faNum(totalScore());
   const rec=document.getElementById('hudRec');
   if(recStart>=0){rec.style.display='flex';document.querySelector('#hudRec span').textContent='RECORDING... (E to finish)';}
   else if(LEVELS[G.lv].freeRec){rec.style.display='flex';document.querySelector('#hudRec span').textContent='Record shadow (E)';}
@@ -207,10 +231,6 @@ function frame(ts){
     playerTick(); echoControlTick(); contactTick();
     updateTimer(); updateHUD();
     if(G.t%1<dt)SFX.tick();
-    G.ghost=null;
-    if(G.ghostOn){const f=G.bestRuns[G.lv];
-      if(typeof f==='number'&&G.runTick>0){const idx=Math.min(G.runTick-1,Math.floor(f*60));
-        if(idx*3+2<G.run.length)G.ghost={x:G.run[idx*3+0],y:G.run[idx*3+1]};}}
   } else if(G.state==='win'){G.winT+=dt;}
   render();
 }
@@ -224,10 +244,12 @@ function render(){
   for(const g of (lvl.gem||[]))drawGem(g);
   for(const p of lvl.p)drawPlatform(p);
   for(const s of (lvl.sp||[]))drawSpikes(s);
+  if(lvl.saw)for(const s of lvl.saw)drawSaw(s);
+  if(lvl.crush)for(const c of lvl.crush)drawCrush(c);
+  if(lvl.laser)for(const l of lvl.laser)drawLaser(l);
   if(lvl.b)for(const b of lvl.b)drawButton(b);
   if(lvl.d)for(const d of lvl.d)drawDoor(d);
   drawExit(lvl.exit);
-  drawGhost();
   // lag echoes
   if(lvl.echoEvery)for(const e of lagEchoes())drawEcho(e.x,e.y,e.face,e.col,.75);
   // manual echoes

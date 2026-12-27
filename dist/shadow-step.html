@@ -29,6 +29,7 @@
   #hudDeaths{left:50%;transform:translateX(-50%);color:var(--red);}
   #hudDeaths small{color:var(--dim);font-size:.75em;margin-left:.15em;min-height:1.1em;}
   #hudEchoes{top:3em;left:.6em;color:var(--dim);font-size:.85em;}
+  #hudScore{top:3em;right:.6em;color:var(--dim);font-size:.85em;}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
@@ -56,7 +57,7 @@
   .card{background:transparent;border:none;
     border-radius:1em;padding:1.6em 2em;max-width:92%;max-height:92%;overflow-y:auto;
     text-align:center;color:#fff;}
-  .logo{font-size:3.2em;font-weight:900;letter-spacing:.06em;line-height:1.05;
+  .logo{font-size:3em;font-weight:900;letter-spacing:.06em;line-height:1.05;
     color:var(--fg);}
   .logoMark{margin-bottom:.15em;}
   .logoSub{font-size:1.1em;font-weight:700;letter-spacing:.5em;color:var(--dim);
@@ -145,6 +146,10 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
       <span>Shadows: 0</span>
     </div>
+    <div class="hudBox" id="hudScore">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>
+      <span>Score: 0</span>
+    </div>
     <div class="hudBox" id="hudRec" style="display:none;top:5em;left:.6em;color:var(--dim)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
       <span>Record shadow (E)</span>
@@ -165,7 +170,7 @@
   <div class="panel show" id="titleScreen">
     <div class="card">
       <div class="logoMark">
-        <svg width="96" height="96" viewBox="0 0 108 108" fill="none">
+        <svg width="112" height="112" viewBox="0 0 108 108" fill="none">
           <g stroke="#808080" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(-3.9,13.1) scale(0.85)">
             <circle cx="55" cy="38.5" r="6" fill="#808080" stroke="none"/>
             <path d="M55,45.5L52,61.5" stroke-width="7.5"/>
@@ -191,7 +196,7 @@
         &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
         Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span>
         &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
-        On mobile: touch buttons at the bottom • 5-level prototype
+        On mobile: touch buttons at the bottom • 10 free levels
       </div>
       <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
       <button class="btnTiny" id="btnExitTitle">EXIT</button>
@@ -325,6 +330,21 @@ const level_1 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+const level_10 =
+{ name:'Final Trial', hint:'Everything at once: crushers, a saw, lasers — and your shadows only 3s behind. 3 gems. Good luck.',
+  maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:3,
+  spawn:[70,641], exit:[1180,360],
+  p:[[0,660,1280,60],[300,540,160,18],[560,450,160,18],[860,470,140,18],[1080,380,200,18]],
+  gem:[[350,500],[620,410],[1160,600]],
+  sp:[[200,644,60]],
+  saw:[{x:1020,y:644,range:200,v:260}],
+  crush:[{x:260,y:90,w:80,range:430,v:210},{x:420,y:90,w:80,range:430,v:330}],
+  laser:[{x:760,y:80,len:540,per:2.4,on:1.2,vert:true},{x:1080,y:630,len:180,per:1.8,on:0.9}],
+  txt:[[640,120,'THE FINAL TRIAL — no calm, no mercy']],
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
  spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_2 =
 { name:'First Shadow', hint:'Shadows retrace your path 6s behind you — and they are lethal! No standing still.',
@@ -368,6 +388,56 @@ const level_5 =
   sp:[[420,644,120],[780,644,100],[560,424,160]],
   txt:[[640,120,'Prototype finale: 3 gems, then the exit!']],
 };
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+const level_6 =
+{ name:'Rolling Shadow', hint:'A saw patrols the floor — jump it, or take the high road. Your shadows are lethal again.',
+  maxEcho:2, echoEvery:7, freeRec:false, lethalEcho:true, needGems:0,
+  spawn:[70,641], exit:[1200,610],
+  p:[[0,660,1280,60],[300,545,160,18],[680,545,180,18]],
+  sp:[[200,644,60],[940,644,60]],
+  saw:[{x:480,y:644,range:260,v:170}],
+  txt:[[140,560,'Saw = instant death. Time your jump!'],[880,590,'Two ways: over it... or above it']],
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+const level_7 =
+{ name:'Crusher Hall', hint:'Crushers slam down on a rhythm. Watch, wait, then sprint — and mind your shadows.',
+  maxEcho:2, echoEvery:6, freeRec:false, lethalEcho:true, needGems:0,
+  spawn:[70,641], exit:[1210,610],
+  p:[[0,660,1280,60]],
+  sp:[[540,644,60]],
+  crush:[{x:280,y:90,w:90,range:520,v:230},{x:620,y:90,w:90,range:520,v:170},{x:960,y:90,w:90,range:520,v:290}],
+  txt:[[160,590,'Wait for UP, then run through'],[1080,590,'Each has its own rhythm — learn it']],
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+const level_8 =
+{ name:'Laser Gap', hint:'Lasers blink on a timer. Cross while they are dark — and collect 2 gems to unlock the exit.',
+  maxEcho:3, echoEvery:5, freeRec:false, lethalEcho:true, needGems:2,
+  spawn:[70,641], exit:[1210,360],
+  p:[[0,660,1280,60],[380,540,160,18],[740,460,160,18],[1020,380,160,18]],
+  gem:[[450,500],[810,420]],
+  sp:[[300,644,60]],
+  laser:[{x:200,y:630,len:300,per:3,on:1.4},{x:700,y:100,len:460,per:2.5,on:1.2,vert:true},{x:880,y:350,len:300,per:2,on:1}],
+  txt:[[340,560,'Blink... blink... GO'],[1150,300,'Gems unlock the exit']],
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+const level_9 =
+{ name:'Gauntlet', hint:'Saws and lasers together, echoes 4s behind. No calm stretch — plan the whole route.',
+  maxEcho:3, echoEvery:4, freeRec:false, lethalEcho:true, needGems:0,
+  spawn:[70,641], exit:[1180,360],
+  p:[[0,660,1280,60],[520,540,200,18],[760,470,140,18],[1000,400,180,18]],
+  sp:[[180,644,60],[1120,644,60]],
+  saw:[{x:280,y:644,range:220,v:220},{x:540,y:524,range:160,v:150}],
+  laser:[{x:740,y:80,len:520,per:2.2,on:1.1,vert:true}],
+  txt:[[430,300,'One hazard at a time was practice'],[640,120,'Now it is all of them']],
+};
 /* Level packs — one file per level component under src/levels/.
  A "pack" is a list of level definition objects in play order.
  FREE packs ship in the public repo; PREMIUM packs stay in the private
@@ -375,6 +445,7 @@ const level_5 =
 const LEVEL_PACKS = {
   free: [
     level_1, level_2, level_3, level_4, level_5,
+    level_6, level_7, level_8, level_9, level_10,
   ],
 };
 /* LEVELS = concatenation of every included pack, in order. */
@@ -385,7 +456,7 @@ const ECHO_COLOR='#9a9a9a';
 
 /* ================= GAME STATE ================= */
 const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
-  manual:[], ghost:null, bestRuns:[], ghostOn:true,
+  manual:[], bestRuns:[], scores:{},
   gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0};
 const P={x:0,y:0,vx:0,vy:0,w:26,h:38,onGround:false,coyote:0,jbuf:0,
   face:1, sq:1, alive:true};
@@ -397,7 +468,14 @@ const GRAV=2500, MOVE=430, ACC=2600, FRICT=1900, JUMPV=-830, MAXFALL=1500;
 /* ---------- storage ---------- */
 function lsGet(k,d){try{const v=localStorage.getItem('ss_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}}
-G.bestRuns=lsGet('best',{}); sndOn=lsGet('snd',true); G.ghostOn=true; // best-run ghost always on (switch removed)
+G.bestRuns=lsGet('best',{}); G.scores=lsGet('score',{}); sndOn=lsGet('snd',true);
+
+/* ---------- scoring ---------- */
+// level score: harder level = bigger base; faster + fewer deaths = more points
+function levelScore(lv,t,deaths){
+  return Math.max(100,(1000+lv*200)+Math.max(0,Math.round(500-t*10))-deaths*100);
+}
+function totalScore(){let s=0;for(const k in G.scores)s+=G.scores[k];return s;}
 
 /* ---------- level lifecycle ---------- */
 function startLevel(i){
@@ -489,6 +567,29 @@ function spikeHit(px,py){
   return false;
 }
 
+/* ---------- moving hazards: saw / crusher / blinking laser ---------- */
+/* saw {x,y,range,v,vert?}: patrols range px at v px/s (triangle wave from t) */
+function triWave(d,range){return d<range?d:2*range-d;}
+function sawPos(s){
+  const d=(G.t*s.v)%(2*s.range), off=triWave(d,s.range);
+  return {x:s.vert?s.x:s.x+off, y:s.vert?s.y+off:s.y};
+}
+/* crush {x,y,w,range,v}: block head at y, slams down range px */
+function crushPos(c){const d=(G.t*c.v)%(2*c.range);return c.y+triWave(d,c.range);}
+/* laser {x,y,len,per,on,vert?}: ON for `on` s of every `per` s cycle */
+function laserOn(l){return (G.t%l.per)<l.on;}
+function hazardHit(){
+  const lvl=LEVELS[G.lv], box={x:P.x-13,y:P.y-19,w:26,h:38};
+  for(const s of (lvl.saw||[])){const p=sawPos(s);
+    if(rectsHit(box,{x:p.x-15,y:p.y-15,w:30,h:30}))return 'the saw blade';}
+  for(const c of (lvl.crush||[])){const cy=crushPos(c);
+    if(rectsHit(box,{x:c.x,y:cy,w:c.w,h:26}))return 'the crusher';}
+  for(const l of (lvl.laser||[])){if(!laserOn(l))continue;
+    const r=l.vert?{x:l.x-4,y:l.y,w:8,h:l.len}:{x:l.x,y:l.y-4,w:l.len,h:8};
+    if(rectsHit(box,r))return 'the laser';}
+  return null;
+}
+
 /* ---------- echoes ---------- */
 /* lag echoes: i-th = player's own path (i*echoEvery) seconds ago; lethal if lethalEcho */
 function lagEchoes(){
@@ -534,6 +635,8 @@ function manualEchoPos(m){
 function contactTick(){
   const lvl=LEVELS[G.lv];
   if(!P.alive)return;
+  const hz=hazardHit();
+  if(hz)return die(hz);
   if(lvl.lethalEcho){
     for(const e of lagEchoes()){
       const dx=P.x-e.x,dy=P.y-e.y;
@@ -579,15 +682,22 @@ function win(){
   const t=G.t, prev=G.bestRuns[G.lv], rec=!(prev>=0)||t<prev;
   if(rec)G.bestRuns[G.lv]=t;
   lsSet('best',G.bestRuns);
+  // score: best per level is kept; HUD shows the running total
+  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv]||0;
+  const scRec=sc>scPrev;
+  if(scRec)G.scores[G.lv]=sc;
+  lsSet('score',G.scores);
   const done=lsGet('done',{});done[G.lv]=true;lsSet('done',done);
   showBig('LEVEL CLEAR!',QUIP(QUIPS_WIN));
+  updateHUD();
   setTimeout(()=>{
     document.getElementById('winStats').innerHTML=
       'Time: <span class="v">'+fmtTime(t)+'</span>'+(rec?' <span class="newRec">NEW RECORD! ✦</span>':((typeof prev==='number')?' (best: '+fmtTime(prev)+')':''))+
       '<br>Deaths: <span class="v">'+faNum(G.deaths)+'</span>'+
+      '<br>Score: <span class="v">'+faNum(sc)+'</span>'+(scRec?'':' (best: '+faNum(scPrev)+')')+
       (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
     document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
-      ?'End of the prototype! If you liked it, this was only 5 of 30 levels of the full version.'
+      ?'End of the free levels! If you liked it, this was only 10 of 30 levels of the full version.'
       :QUIP(QUIPS_WIN);
     document.getElementById('btnNext').style.display=G.lv===LEVELS.length-1?'none':'';
     showPanel('winPanel');
@@ -691,19 +801,42 @@ function drawEcho(x,y,face,col,alpha){
   drawRunner(x,y,face,1,col,1);
   ctx.restore();
 }
-function drawGhost(){
-  if(!G.ghost||!G.ghostOn||!P.alive)return;
-  const f=G.bestRuns[G.lv];if(typeof f!=='number')return;
-  const idx=Math.min(G.runTick-1,Math.floor(f*60));
-  if(idx<0)return;
-  drawEchoNoAura(G.ghost.x,G.ghost.y,'#fff',.25);
-}
-function drawEchoNoAura(x,y,col,a){
-  ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';
-  ctx.setLineDash([5,4]);
-  ctx.beginPath();ctx.moveTo(x,y-26);ctx.lineTo(x,y+2);ctx.stroke();
-  ctx.beginPath();ctx.arc(x,y-31,5,0,TAU);ctx.stroke();
+/* moving hazards — flat red (lethal accent), no glow/gradients */
+function drawSaw(s){
+  const p=sawPos(s);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(G.t*4);
+  ctx.fillStyle='#ff2e63';
+  ctx.beginPath();
+  for(let i=0;i<8;i++){const a=i/8*TAU;
+    ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);
+    ctx.lineTo(Math.cos(a+TAU/16)*10,Math.sin(a+TAU/16)*10);}
+  ctx.closePath();ctx.fill();
   ctx.restore();
+}
+function drawCrush(c){
+  const cy=crushPos(c);
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(c.x+c.w/2,c.y);ctx.lineTo(c.x+c.w/2,cy);ctx.stroke();
+  ctx.fillStyle='rgba(255,46,99,.15)';
+  ctx.fillRect(c.x,cy,c.w,26);
+  ctx.strokeStyle='#ff2e63';ctx.lineWidth=2.5;
+  ctx.strokeRect(c.x,cy,c.w,26);
+  ctx.fillStyle='#ff2e63';
+  ctx.beginPath();
+  const n=Math.floor(c.w/16);
+  for(let i=0;i<n;i++){const x=c.x+i*(c.w/n);
+    ctx.moveTo(x,cy+26);ctx.lineTo(x+(c.w/n)/2,cy+34);ctx.lineTo(x+(c.w/n),cy+26);}
+  ctx.fill();
+}
+function drawLaser(l){
+  const on=laserOn(l);
+  const x2=l.vert?l.x:l.x+l.len, y2=l.vert?l.y+l.len:l.y;
+  // emitter pads at both ends are always visible
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  ctx.fillRect(l.x-6,l.y-6,12,12);ctx.fillRect(x2-6,y2-6,12,12);
+  ctx.strokeStyle=on?'#ff2e63':'rgba(255,46,99,.25)';
+  ctx.lineWidth=on?8:2;
+  ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(x2,y2);ctx.stroke();
 }
 function drawSign(t){
   ctx.save();
@@ -735,6 +868,7 @@ function updateHUD(){
   document.querySelector('#hudDeaths span').textContent=faNum(G.deaths);
   document.querySelector('#hudDeaths small').textContent=lvl.echoEvery?faNum(lvl.echoEvery)+'s shadow delay':(lvl.freeRec?'free recording (E)':'');
   document.querySelector('#hudEchoes span').textContent='Shadows: '+faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
+  document.querySelector('#hudScore span').textContent='Score: '+faNum(totalScore());
   const rec=document.getElementById('hudRec');
   if(recStart>=0){rec.style.display='flex';document.querySelector('#hudRec span').textContent='RECORDING... (E to finish)';}
   else if(LEVELS[G.lv].freeRec){rec.style.display='flex';document.querySelector('#hudRec span').textContent='Record shadow (E)';}
@@ -802,10 +936,6 @@ function frame(ts){
     playerTick(); echoControlTick(); contactTick();
     updateTimer(); updateHUD();
     if(G.t%1<dt)SFX.tick();
-    G.ghost=null;
-    if(G.ghostOn){const f=G.bestRuns[G.lv];
-      if(typeof f==='number'&&G.runTick>0){const idx=Math.min(G.runTick-1,Math.floor(f*60));
-        if(idx*3+2<G.run.length)G.ghost={x:G.run[idx*3+0],y:G.run[idx*3+1]};}}
   } else if(G.state==='win'){G.winT+=dt;}
   render();
 }
@@ -819,10 +949,12 @@ function render(){
   for(const g of (lvl.gem||[]))drawGem(g);
   for(const p of lvl.p)drawPlatform(p);
   for(const s of (lvl.sp||[]))drawSpikes(s);
+  if(lvl.saw)for(const s of lvl.saw)drawSaw(s);
+  if(lvl.crush)for(const c of lvl.crush)drawCrush(c);
+  if(lvl.laser)for(const l of lvl.laser)drawLaser(l);
   if(lvl.b)for(const b of lvl.b)drawButton(b);
   if(lvl.d)for(const d of lvl.d)drawDoor(d);
   drawExit(lvl.exit);
-  drawGhost();
   // lag echoes
   if(lvl.echoEvery)for(const e of lagEchoes())drawEcho(e.x,e.y,e.face,e.col,.75);
   // manual echoes

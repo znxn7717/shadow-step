@@ -1,7 +1,7 @@
 
 /* ================= GAME STATE ================= */
 const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
-  manual:[], ghost:null, bestRuns:[], ghostOn:true,
+  manual:[], bestRuns:[], scores:{},
   gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0};
 const P={x:0,y:0,vx:0,vy:0,w:26,h:38,onGround:false,coyote:0,jbuf:0,
   face:1, sq:1, alive:true};
@@ -13,7 +13,14 @@ const GRAV=2500, MOVE=430, ACC=2600, FRICT=1900, JUMPV=-830, MAXFALL=1500;
 /* ---------- storage ---------- */
 function lsGet(k,d){try{const v=localStorage.getItem('ss_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}}
-G.bestRuns=lsGet('best',{}); sndOn=lsGet('snd',true); G.ghostOn=true; // best-run ghost always on (switch removed)
+G.bestRuns=lsGet('best',{}); G.scores=lsGet('score',{}); sndOn=lsGet('snd',true);
+
+/* ---------- scoring ---------- */
+// level score: harder level = bigger base; faster + fewer deaths = more points
+function levelScore(lv,t,deaths){
+  return Math.max(100,(1000+lv*200)+Math.max(0,Math.round(500-t*10))-deaths*100);
+}
+function totalScore(){let s=0;for(const k in G.scores)s+=G.scores[k];return s;}
 
 /* ---------- level lifecycle ---------- */
 function startLevel(i){
@@ -105,6 +112,29 @@ function spikeHit(px,py){
   return false;
 }
 
+/* ---------- moving hazards: saw / crusher / blinking laser ---------- */
+/* saw {x,y,range,v,vert?}: patrols range px at v px/s (triangle wave from t) */
+function triWave(d,range){return d<range?d:2*range-d;}
+function sawPos(s){
+  const d=(G.t*s.v)%(2*s.range), off=triWave(d,s.range);
+  return {x:s.vert?s.x:s.x+off, y:s.vert?s.y+off:s.y};
+}
+/* crush {x,y,w,range,v}: block head at y, slams down range px */
+function crushPos(c){const d=(G.t*c.v)%(2*c.range);return c.y+triWave(d,c.range);}
+/* laser {x,y,len,per,on,vert?}: ON for `on` s of every `per` s cycle */
+function laserOn(l){return (G.t%l.per)<l.on;}
+function hazardHit(){
+  const lvl=LEVELS[G.lv], box={x:P.x-13,y:P.y-19,w:26,h:38};
+  for(const s of (lvl.saw||[])){const p=sawPos(s);
+    if(rectsHit(box,{x:p.x-15,y:p.y-15,w:30,h:30}))return 'the saw blade';}
+  for(const c of (lvl.crush||[])){const cy=crushPos(c);
+    if(rectsHit(box,{x:c.x,y:cy,w:c.w,h:26}))return 'the crusher';}
+  for(const l of (lvl.laser||[])){if(!laserOn(l))continue;
+    const r=l.vert?{x:l.x-4,y:l.y,w:8,h:l.len}:{x:l.x,y:l.y-4,w:l.len,h:8};
+    if(rectsHit(box,r))return 'the laser';}
+  return null;
+}
+
 /* ---------- echoes ---------- */
 /* lag echoes: i-th = player's own path (i*echoEvery) seconds ago; lethal if lethalEcho */
 function lagEchoes(){
@@ -150,6 +180,8 @@ function manualEchoPos(m){
 function contactTick(){
   const lvl=LEVELS[G.lv];
   if(!P.alive)return;
+  const hz=hazardHit();
+  if(hz)return die(hz);
   if(lvl.lethalEcho){
     for(const e of lagEchoes()){
       const dx=P.x-e.x,dy=P.y-e.y;
@@ -195,15 +227,22 @@ function win(){
   const t=G.t, prev=G.bestRuns[G.lv], rec=!(prev>=0)||t<prev;
   if(rec)G.bestRuns[G.lv]=t;
   lsSet('best',G.bestRuns);
+  // score: best per level is kept; HUD shows the running total
+  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv]||0;
+  const scRec=sc>scPrev;
+  if(scRec)G.scores[G.lv]=sc;
+  lsSet('score',G.scores);
   const done=lsGet('done',{});done[G.lv]=true;lsSet('done',done);
   showBig('LEVEL CLEAR!',QUIP(QUIPS_WIN));
+  updateHUD();
   setTimeout(()=>{
     document.getElementById('winStats').innerHTML=
       'Time: <span class="v">'+fmtTime(t)+'</span>'+(rec?' <span class="newRec">NEW RECORD! ✦</span>':((typeof prev==='number')?' (best: '+fmtTime(prev)+')':''))+
       '<br>Deaths: <span class="v">'+faNum(G.deaths)+'</span>'+
+      '<br>Score: <span class="v">'+faNum(sc)+'</span>'+(scRec?'':' (best: '+faNum(scPrev)+')')+
       (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
     document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
-      ?'End of the prototype! If you liked it, this was only 5 of 30 levels of the full version.'
+      ?'End of the free levels! If you liked it, this was only 10 of 30 levels of the full version.'
       :QUIP(QUIPS_WIN);
     document.getElementById('btnNext').style.display=G.lv===LEVELS.length-1?'none':'';
     showPanel('winPanel');
