@@ -1,86 +1,124 @@
 # Shadow Step
 
-A neon platformer about racing your own past. Every few seconds the game records
-a "shadow" that replays your previous moves exactly — and kills you on contact.
+A neon platformer about **racing your own past**. Every few seconds the game
+records your moves and replays them as a "shadow" that hunts you down —
+outrun it, or team up with it (record a shadow and let it hold doors open).
 Reach the exit before your own history catches up.
 
-Single-file web build, plus a tiny native Android shell (WebView) around it.
-No frameworks, no bundler, no Gradle — the whole game is ~46 KB of HTML/CSS/JS.
+Structure: game source lives in `src/` (four parts) plus per-level
+components in `src/levels/`; `scripts/build.sh` concatenates everything into
+**one single HTML file**. The Android build is a thin WebView shell around
+that same file. No frameworks, no npm, no Gradle — the whole game is ~47 KB.
 
-## Features
+This public repository contains the **free** part of the game only.
 
-- 5 hand-built levels introducing one mechanic at a time
-  (walk/jump → lethal shadows → spikes → free recording → gem gates)
-- Shadow system: periodic echoes (levels 2-3) and player-recorded shadows (levels 4-5)
-- Neon silhouette art style, all icons are inline SVG (no emoji/font glyphs)
-- Frosted-glass touch controls on mobile — translucent so the level stays visible
-- Persian digit rendering, on-screen tutorial hints, pause menu
-- Best time per level, saved to `localStorage`
-- 15-case headless gameplay regression suite (`scripts/run_web_tests.sh`)
+## Play (browser)
 
-## Play now (web)
-
-Open `dist/shadow-step.html` in any browser — that's the whole game.
+Open `dist/shadow-step.html` in any browser — that's the whole game. It is
+fully offline with no server dependency; host the single file anywhere you
+like (GitHub Pages, any static host).
 
 ## Install on Android
 
-Sideload `dist/shadow-step.apk` (Android 5.0+). You will meet a
-**Google Play Protect** "unknown developer" warning — that is expected for
-every APK installed outside Play Store, not a defect in this build.
-See [INSTALL.md](INSTALL.md) for the exact steps and your options.
+Sideload `dist/shadow-step.apk` (Android 5.0+):
+
+1. Copy the APK to your phone and tap it in your file manager.
+2. If asked, allow "install unknown apps" for that file manager and continue.
+3. A **Google Play Protect** screen may appear: *"Play Protect hasn't seen
+   an app from this developer before."* This is **normal for every
+   sideloaded APK** — not a defect in this file. Choose **"Install anyway"**
+   (or *More details → Install anyway*). Play Protect remembers the
+   certificate, so later updates install quietly.
+4. No-install alternative: open `dist/shadow-step.html` in mobile Chrome.
+
+The warning only goes away by publishing on Google Play (one-time $25 fee,
+which vouches for the developer account) or by that first "Install anyway".
+Correct signing does not remove it — Play Protect talks about *developer
+identity*, not file integrity. This APK is signed with all three modern
+schemes (v1 JAR + v2 + v3) and verifies cleanly.
 
 ## Build from source
 
 ```bash
-# web (needs node for the syntax check only)
-scripts/build.sh                 # -> dist/shadow-step.html
+# web (node needed for the syntax check only)
+scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNTAX OK)
 
-# android (needs java + curl + unzip; run once)
-scripts/fetch_android_tools.sh   # downloads ecj.jar + build-tools 34 + platform-34
+# android (fetch tools once: java + curl + unzip)
+scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# regression tests (needs agent-browser or any headless chrome)
-scripts/run_web_tests.sh         # 15 cases against dist/shadow-step.html
+# gameplay regression suite (15 cases, headless browser)
+scripts/run_web_tests.sh
 ```
 
 The Android path is deliberately toolchain-minimal: ECJ compiles the single
 `MainActivity.java`, `d8` dexes it, `aapt2` packages, `apksigner` signs
-(v1+v2+v3). No SDK manager, no Gradle, ~440 MB of tools instead of ~4 GB.
+(v1+v2+v3). No SDK manager, no Gradle. The keystore is NOT kept in this
+repository — `build_apk.sh` creates one on first run or reuses the path you
+set in `SHADOWSTEP_KS` / `SHADOWSTEP_KS_PASS`; keep it privately, because
+updates over an existing install require the same key (a new key forces an
+uninstall and players lose their saved best times).
+
+## Level architecture (components)
+
+Every level is an independent **component**, so new levels — including
+future paid ones — can be added without touching the engine:
+
+```
+src/levels/
+  level_1.js ... level_5.js   one file per level: name, platforms, hazards, texts
+  levels_manifest.js          LEVEL_PACKS: the "free" pack assembles LEVELS
+```
+
+The engine (`ss_part3/4.js`) only knows the `LEVELS` array, which is filled
+from the manifest; adding a sixth level means one new file plus one line in
+the manifest. **This repo holds the free levels only**; premium level packs
+live in a separate private repository and follow the same component
+contract.
+
+Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
+`lethalEcho`, `needGems`, `spawn`, `exit`, `p` (platform [x,y,w,h]), `sp`
+(spike), `d` (door), `b` (floor button), `gem`, `txt` (sign text).
+
+## Current free levels
+
+| # | Level | Mechanic |
+|---|---|---|
+| 1 | Hello Shadows | walk, jump; safe shadow recording intro |
+| 2 | First Shadow | periodic lethal shadows, 6s behind — keep moving |
+| 3 | No Standing | 5s delay + spikes; short hop by releasing Space early |
+| 4 | Team Up | record a shadow with E to hold the door — shadows are friendly here |
+| 5 | Treasure Box | prototype finale: 4s delay, 3 gems gate the exit |
 
 ## Repository layout
 
 ```
-src/                  game source, concatenated by build.sh into one HTML file
-  ss_part1.html       markup + CSS (HUD, panels, frosted touch buttons)
-  ss_part2.js         constants, level definitions, input state
+src/                  game source (four parts, concatenated by build.sh)
+  ss_part1.html       markup + CSS (HUD, panels, frosted-glass touch buttons)
+  ss_part2.js         constants, synth audio, input, levels manifest slot
   ss_part3.js         physics, shadows, collisions, recording
-  ss_part4.js         rendering, UI panels, save system, main loop
-scripts/              build + test + icon pipeline
-  build.sh            concat parts -> dist/shadow-step.html
+  ss_part4.js         rendering, panels, save system, main loop
+  levels/             per-level components + manifest (see above)
+scripts/
+  build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
-  fetch_android_tools.sh
-  run_web_tests.sh    15-case headless suite
-  run_tests.js        drives agent-browser
-  ss_test.js          the test cases themselves
-  check_frosted.py    pixel check: touch buttons must stay translucent
-  render_check.js     pixel checks for neon rendering
+  fetch_android_tools.sh   minimal Android toolchain download (run once)
+  run_web_tests.sh    15-case headless suite (agent-browser or any headless chrome)
+  run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (icons, strings), src/ (MainActivity.java)
-  icons/make_icons.py neon launcher icon generator (Pillow)
-  keystore/           signing key (created on first build; KEEP for updates)
-dist/                 built artifacts (committed for convenience)
-tools/                Android build toolchain (downloaded, not committed)
+  icons/make_icons.py launcher icon generator (Pillow) — redraws the in-game
+                      runner/echo/exit geometry; outputs into app/res
+dist/                 final artifacts (single-file HTML and APK)
 ```
 
-## Level design
+## Development rules (humans and AI agents)
 
-| # | Name | Mechanic introduced |
-|---|------|---------------------|
-| 1 | Hello | walk, jump, exit |
-| 2 | Echoes | periodic lethal shadows, restart after death |
-| 3 | Spikes | hazards + shadows together |
-| 4 | Recorder | record your own shadow (E / REC button) |
-| 5 | Heist | gems gate the exit; shadows open doors |
+In short: never edit `dist/` directly (fix the source and rebuild); never
+change physics without consciously updating the tests; UI icons stay inline
+SVG; touch buttons stay frosted glass. **The complete, binding agent
+instructions live in [AGENTS.md](AGENTS.md)** — read them before any change;
+they change only with the owner's explicit approval.
 
 ## License
 

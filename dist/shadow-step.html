@@ -359,44 +359,54 @@ const QUIPS_WIN=[
 ];
 const QUIP=k=>k[Math.floor(Math.random()*k.length)];
 
-/* echo palette */
-const ECHO_COLORS=['#7c5cff','#ff9f1c','#3ef0a0','#ff5ce1','#4dd2ff','#ffe14d'];
-
-/* ================= LEVELS =================
- p [x,y,w,h] platform | spawn [x,y] | exit [x,y] center
- sp [x,y,w] spikes (y = floorTop-16) | d [x,y,w,h,ch] door needing channel ch
- b [x,y,ch] floor button | gem [x,y] | txt [x,y,str] sign
- maxEcho: lag-shadow count | echoEvery: lag seconds (0 = none)
- freeRec: unlimited E-record echoes | lethalEcho: echoes kill
- needGems: gems required | */
-const LEVELS=[
+/* levels: per-level components, loaded via manifest */
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+const level_1 =
 { name:'Hello Shadows', hint:'Reach the green exit — controls: arrows + Space',
   maxEcho:1, echoEvery:0, freeRec:true, lethalEcho:false, needGems:0,
   spawn:[60,641], exit:[1180,610],
   p:[[0,660,1280,60],[300,545,200,24],[640,455,200,24],[950,545,200,24]],
   txt:[[180,600,'E = record a shadow (safe here, try it!)'],[640,400,'Your recorded shadow replays your path']],
-},
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+const level_2 =
 { name:'First Shadow', hint:'Shadows retrace your path 6s behind you — and they are lethal! No standing still.',
   maxEcho:3, echoEvery:6, freeRec:false, lethalEcho:true, needGems:0,
   spawn:[70,641], exit:[1200,360],
   p:[[0,660,1280,60],[420,560,180,24],[720,470,180,24],[980,400,300,24]],
   sp:[[380,644,60],[660,644,60]],
   txt:[[140,590,'Jump over your own shadow to pass it!']],
-},
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+const level_3 =
 { name:'No Standing', hint:'5-second delay. Shadows copy everything you do. Keep moving! (release Space early = short hop)',
   maxEcho:3, echoEvery:5, freeRec:false, lethalEcho:true, needGems:0,
   spawn:[70,641], exit:[1210,610],
   p:[[0,660,340,60],[460,660,280,60],[880,660,400,60],[560,500,120,18]],
   sp:[[120,644,90]],
   txt:[[190,590,'Spikes = instant death'],[600,590,'Short hop: release Space early']],
-},
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+const level_4 =
 { name:'Team Up', hint:'Press E, stand on the button, press E again — your shadow holds the door for you! (shadows are friendly here)',
   maxEcho:2, echoEvery:0, freeRec:true, lethalEcho:false, needGems:0,
   spawn:[80,641], exit:[1180,610],
   p:[[0,660,1280,60],[420,545,150,18],[700,530,160,18]],
   b:[[180,648,1]], d:[[520,380,60,280,1]],
   txt:[[300,590,'1) Press E, walk to the button and stand'],[730,480,'2) Press E again — your shadow holds it, go!']],
-},
+};
+/* Level component format — the unit the game engine consumes.
+ Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
+ spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+const level_5 =
 { name:'Treasure Box', hint:'Prototype finale: 4-second delay, collect 3 gems. Your old friend is waiting...',
   maxEcho:3, echoEvery:4, freeRec:false, lethalEcho:true, needGems:3,
   spawn:[640,641], exit:[260,490],
@@ -404,8 +414,21 @@ const LEVELS=[
   gem:[[940,490],[340,490],[525,390]],
   sp:[[420,644,120],[780,644,100],[560,424,160]],
   txt:[[640,120,'Prototype finale: 3 gems, then the exit!']],
-},
-];
+};
+/* Level packs — one file per level component under src/levels/.
+ A "pack" is a list of level definition objects in play order.
+ FREE packs ship in the public repo; PREMIUM packs stay in the private
+ repo (paid levels). The public build simply never includes them. */
+const LEVEL_PACKS = {
+  free: [
+    level_1, level_2, level_3, level_4, level_5,
+  ],
+};
+/* LEVELS = concatenation of every included pack, in order. */
+const LEVELS = [].concat(...Object.values(LEVEL_PACKS));
+
+/* echo palette */
+const ECHO_COLORS=['#7c5cff','#ff9f1c','#3ef0a0','#ff5ce1','#4dd2ff','#ffe14d'];
 
 /* ================= GAME STATE ================= */
 const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
@@ -772,7 +795,9 @@ function drawSign(t){
   ctx.font='600 17px Arial,sans-serif';ctx.textAlign='center';
   ctx.fillStyle='rgba(159,184,216,.85)';
   ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=6;
-  ctx.fillText(t[2],t[0],t[1]);
+  // clamp inside the canvas so long hints never spill off-screen
+  const half=ctx.measureText(t[2]).width/2;
+  ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
   ctx.restore();
 }
 function drawReadyIntro(){

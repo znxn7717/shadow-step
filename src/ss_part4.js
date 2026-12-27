@@ -153,7 +153,9 @@ function drawSign(t){
   ctx.font='600 17px Arial,sans-serif';ctx.textAlign='center';
   ctx.fillStyle='rgba(159,184,216,.85)';
   ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=6;
-  ctx.fillText(t[2],t[0],t[1]);
+  // clamp inside the canvas so long hints never spill off-screen
+  const half=ctx.measureText(t[2]).width/2;
+  ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
   ctx.restore();
 }
 function drawReadyIntro(){

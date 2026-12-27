@@ -46,7 +46,8 @@ echo "== 3/6 package resources (aapt2) =="
 "$BT/aapt2" link -o "$OUT/unsigned.apk" \
   -I "$PLAT" \
   --manifest "$APP/AndroidManifest.xml" \
-  --version-code 3 --version-name 1.2 \
+  --version-code "$(grep -o 'versionCode="[0-9]*"' "$APP/AndroidManifest.xml" | grep -o '[0-9]*')" \
+  --version-name "$(grep -o 'versionName="[0-9.]*"' "$APP/AndroidManifest.xml" | grep -o '"[0-9.]*"' | tr -d '"')" \
   -A "$APP/assets" \
   "$OUT/res.zip" --auto-add-overlay
 [ -f "$OUT/unsigned.apk" ] || { echo "AAPT2 FAILED"; exit 1; }
@@ -80,4 +81,4 @@ cp "$OUT/ShadowStep.apk" "$DL/shadow-step.apk"
 echo ""
 echo "DONE: $DL/shadow-step.apk ($(du -h "$DL/shadow-step.apk" | cut -f1))"
 echo "Note: first install of any sideloaded APK triggers a Google Play Protect"
-echo "'unknown developer' warning — see INSTALL.md for details and options."
+echo "'unknown developer' warning — normal for every sideloaded APK (see README)."

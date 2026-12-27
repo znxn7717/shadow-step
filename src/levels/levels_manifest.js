@@ -1,0 +1,11 @@
+/* Level packs — one file per level component under src/levels/.
+ A "pack" is a list of level definition objects in play order.
+ FREE packs ship in the public repo; PREMIUM packs stay in the private
+ repo (paid levels). The public build simply never includes them. */
+const LEVEL_PACKS = {
+  free: [
+    level_1, level_2, level_3, level_4, level_5,
+  ],
+};
+/* LEVELS = concatenation of every included pack, in order. */
+const LEVELS = [].concat(...Object.values(LEVEL_PACKS));

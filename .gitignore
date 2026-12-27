@@ -10,3 +10,7 @@ scripts/_check.js
 # OS cruft
 .DS_Store
 Thumbs.db
+
+# signing keys never belong in a public repo — keep yours privately
+android/keystore/
+*.keystore
