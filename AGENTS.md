@@ -42,10 +42,8 @@ code**
 3. **Free/paid boundary — release policy:** this public repo contains only
    the **free** part of the game. Anything monetization-related (premium
    level packs, payment logic, activation keys) **never belongs in this
-   repo or in public patches**; their place is the owner's future private
-   repo. The architectural connection point is `LEVEL_PACKS` in
-   `src/levels/levels_manifest.js`: the free pack lives here, premium packs
-   will be added as extra entries in the private repo using the same level
+   repo or in public patches**; their place as gitignore. The architectural connection point is `LEVEL_PACKS` in `src/levels/levels_manifest.js`: the free pack lives here, premium packs
+   will be added as extra entries in the private using the same level
    component contract. Never write code or docs about how paid content is
    obtained or validated into this repo.
 4. **Repository cleanliness — leave no trace:** never leave one-off files
@@ -78,18 +76,9 @@ code**
   fixed inputs and asserts exact outcomes. If you change physics, update
   the tests consciously — deleting tests is forbidden. Add one
   `L<level>-<behavior>` test per new mechanic.
-- UI icons stay inline SVG — never substitute text glyphs/emoji. Touch
-  buttons stay **frosted glass** (translucent fill + backdrop-filter).
-- The launcher icon must stay a faithful scene of the in-game art (same
-  runner/echo/exit geometry and colors). Icon generator scripts are one-off
-  tools: generate the PNGs into `android/app/res/`, then keep the script
-  itself outside the repo (see rule 4 above).
 - Keep comments short: a comment explains intent in one line — never
   multi-line essays that lengthen the code. Readers must get the needed
   information without scrolling past prose.
-- The Android keystore never lives in this repo: `android/keystore/` is
-  gitignored and the owner keeps it privately (a new key forces users to
-  uninstall and lose saved best times).
 
 ### How to deliver changes (critical)
 
