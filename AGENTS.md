@@ -91,7 +91,7 @@ code**
   delivery: patch + web build + APK.
 - Every patch comes with a **short, fitting commit message** the owner can
   paste when committing that patch (one line, imperative mood, e.g.
-  "Fix adaptive launcher icon foreground").
+  "Fix adaptive launcher icon foreground") and apply one line command "cd shadow-step && git apply patch-name.patch".
 - **Test before delivering — verify with real tests
 
 ### README updates
