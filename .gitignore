@@ -1,0 +1,12 @@
+# downloaded toolchain (rebuild with scripts/fetch_android_tools.sh)
+tools/
+tmp_dl/
+
+# build intermediates
+build/
+scripts/_check.js
+*.tmp
+
+# OS cruft
+.DS_Store
+Thumbs.db

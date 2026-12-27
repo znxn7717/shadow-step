@@ -1,0 +1,211 @@
+
+/* ================= GAME STATE ================= */
+const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
+  manual:[], ghost:null, bestRuns:[], ghostOn:true,
+  gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0};
+const P={x:0,y:0,vx:0,vy:0,w:26,h:38,onGround:false,coyote:0,jbuf:0,
+  face:1, sq:1, alive:true};
+let doorOpenT=0; // 0..1 animation
+
+/* ---------- physics constants ---------- */
+const GRAV=2500, MOVE=430, ACC=2600, FRICT=1900, JUMPV=-830, MAXFALL=1500;
+
+/* ---------- storage ---------- */
+function lsGet(k,d){try{const v=localStorage.getItem('ss_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}}
+G.bestRuns=lsGet('best',{}); sndOn=lsGet('snd',true); G.ghostOn=lsGet('ghost',true);
+
+/* ---------- level lifecycle ---------- */
+function startLevel(i){
+  startLevelKeep(i,false);
+}
+function startLevelKeep(i,keepDeaths){
+  G.lv=i; const lvl=LEVELS[i];
+  G.state='play'; G.t=0; G.runTick=0; G.run=[]; G.manual=[];
+  G.gemsGot=0; G.needGems=lvl.needGems||0; if(!keepDeaths)G.deaths=0;
+  G.shake=0; G.winT=0; G.deadT=0;
+  if(lvl.gem)for(const g of lvl.gem)g.got=false;
+  P.x=lvl.spawn[0];P.y=lvl.spawn[1];P.vx=0;P.vy=0;P.alive=true;P.sq=1;P.face=1;
+  doorOpenT=0; recStart=-1;
+  keys.left=keys.right=keys.jump=false; jumpPressed=false; // reset stuck inputs
+  hidePanels(); hideMsg();
+  showHint(lvl.hint,4200);
+  SFX.btn(); updateHUD();
+}
+function nextLevel(){
+  if(G.lv+1<LEVELS.length)startLevel(G.lv+1);
+  else {G.state='title';showTitle();}
+}
+
+/* ---------- player tick ---------- */
+function playerTick(){
+  if(!P.alive){G.deadT+=TICK; if(G.deadT>1.7)startLevelKeep(G.lv,true); return;}
+  const dir=(keys.right?1:0)-(keys.left?1:0);
+  if(dir!==0){P.vx+=dir*ACC*TICK;P.face=dir;}
+  else{const s=Math.sign(P.vx);P.vx-=s*FRICT*TICK;if(Math.sign(P.vx)!==s)P.vx=0;}
+  P.vx=clamp(P.vx,-MOVE,MOVE);
+  if(jumpPressed){P.jbuf=.12;jumpPressed=false;}
+  if(P.jbuf>0)P.jbuf-=TICK;
+  if(P.onGround)P.coyote=.1;else P.coyote-=TICK;
+  if(P.jbuf>0&&P.coyote>0){P.vy=JUMPV;P.jbuf=0;P.coyote=0;SFX.jump();}
+  P.vy=Math.min(P.vy+GRAV*TICK,MAXFALL);
+  moveAndCollide();
+  const tgt=!P.onGround?1.1:(Math.abs(P.vx)>60?.93:1);
+  P.sq=lerp(P.sq,tgt,.22);
+  // record this run (for lag-echoes + best-run ghost)
+  G.run.push(P.x,P.y,P.face);G.runTick++;
+  if(G.shake>0)G.shake-=TICK;
+}
+
+function solids(){
+  const lvl=LEVELS[G.lv];
+  let list=lvl.p.slice();
+  if(lvl.d&&doorOpenT<0.95)for(const d of lvl.d)list.push([d[0],d[1],d[2],d[3]]);
+  return list;
+}
+function rectsHit(a,b){
+  const bx=Array.isArray(b)?b[0]:b.x, by=Array.isArray(b)?b[1]:b.y,
+        bw=Array.isArray(b)?b[2]:b.w, bh=Array.isArray(b)?b[3]:b.h;
+  return a.x<bx+bw&&a.x+a.w>bx&&a.y<by+bh&&a.y+a.h>by;
+}
+function wallXYWH(w){return Array.isArray(w)?[w[0],w[1],w[2],w[3]]:[w.x,w.y,w.w,w.h];}
+function moveAndCollide(){
+  const walls=solids();
+  P.x+=P.vx*TICK;
+  let box={x:P.x-13,y:P.y-19,w:26,h:38};
+  for(const w0 of walls){const w=wallXYWH(w0);if(rectsHit(box,w)){
+    if(P.vx>0)P.x=w[0]-13; else if(P.vx<0)P.x=w[0]+w[2]+13; P.vx=0;
+    box={x:P.x-13,y:P.y-19,w:26,h:38};
+  }}
+  P.y+=P.vy*TICK;P.onGround=false;
+  box={x:P.x-13,y:P.y-19,w:26,h:38};
+  for(const w0 of walls){const w=wallXYWH(w0);if(rectsHit(box,w)){
+    if(P.vy>0){P.y=w[1]-19;P.onGround=true;if(P.vy>600)SFX.land();}
+    else if(P.vy<0)P.y=w[1]+w[3]+19;
+    P.vy=0;box={x:P.x-13,y:P.y-19,w:26,h:38};
+  }}
+  if(P.y>H+120){die('fell into the void');return;}
+  if(spikeHit(P.x,P.y))die('spikes');
+  // if a closing door overlaps the player, push them out horizontally (no cheese, no stuck)
+  const lvl0=LEVELS[G.lv];
+  if(lvl0.d)for(const d of lvl0.d){
+    const dw={x:d[0],y:d[1],w:d[2],h:d[3]};
+    if(doorOpenT<0.55&&rectsHit({x:P.x-13,y:P.y-19,w:26,h:38},dw)){
+      const cx=d[0]+d[2]/2;
+      P.x=(P.x<cx)?d[0]-14:d[0]+d[2]+14; // shove to nearer side
+    }
+  }
+}
+
+function spikeHit(px,py){
+  const lvl=LEVELS[G.lv];
+  for(const s of (lvl.sp||[])){
+    if(rectsHit({x:px-10,y:py-16,w:20,h:30},{x:s[0]+5,y:s[1]-13,w:s[2]-10,h:15}))return true;
+  }
+  return false;
+}
+
+/* ---------- echoes ---------- */
+/* lag echoes: i-th = player's own path (i*echoEvery) seconds ago; lethal if lethalEcho */
+function lagEchoes(){
+  const lvl=LEVELS[G.lv], out=[];
+  if(!lvl.echoEvery)return out;
+  const per=lvl.echoEvery*60;
+  for(let i=1;i<=lvl.maxEcho;i++){
+    const idx=G.runTick-1-i*per;
+    if(idx<0)continue;
+    out.push({x:G.run[idx*3],y:G.run[idx*3+1],face:G.run[idx*3+2],
+      col:ECHO_COLORS[(i-1)%ECHO_COLORS.length],born:G.runTick-i*per});
+  }
+  return out;
+}
+/* manual record with E (freeRec levels): loop-replay echo */
+let recStart=-1;
+function echoControlTick(){
+  const lvl=LEVELS[G.lv];
+  if(recPressed){
+    recPressed=false;
+    if(!lvl.freeRec){showHint('No free recording in this level',900);return;}
+    if(recStart<0){recStart=G.runTick;SFX.rec();showHint('Recording... press E again to create the shadow',1500);}
+    else{
+      const frames=G.run.slice(recStart*3);
+      if(frames.length>=30){
+        G.manual.push({frames,tick:0,col:ECHO_COLORS[G.manual.length%ECHO_COLORS.length]});
+        SFX.echoIn();showHint('Shadow created — replaying your path!',1200);
+        if(G.manual.length>lvl.maxEcho)G.manual.shift();
+      } else showHint('Recording too short',900);
+      recStart=-1;
+    }
+  }
+  for(const m of G.manual)m.tick++;
+  if(recStart>=0&&P.alive){/* recording happens via G.run automatically */}
+}
+function manualEchoPos(m){
+  const n=m.frames.length/3;
+  const idx=Math.floor(m.tick/1)%n;
+  return {x:m.frames[idx*3],y:m.frames[idx*3+1],face:m.frames[idx*3+2]};
+}
+
+/* ---------- deadly contact + mechanics ---------- */
+function contactTick(){
+  const lvl=LEVELS[G.lv];
+  if(!P.alive)return;
+  if(lvl.lethalEcho){
+    for(const e of lagEchoes()){
+      const dx=P.x-e.x,dy=P.y-e.y;
+      if(dx*dx+dy*dy<24*24){die('your shadow caught you');return;}
+    }
+    for(const m of G.manual){
+      const p=manualEchoPos(m),dx=P.x-p.x,dy=P.y-p.y;
+      if(dx*dx+dy*dy<24*24){die('collided with your teammate');return;}
+    }
+  }
+  // buttons & doors
+  if(lvl.b){
+    let held=false;
+    for(const b of lvl.b){
+      const on=(px,py)=>px>b[0]-14&&px<b[0]+58&&py>b[1]-16&&py<b[1]+26;
+      if(P.alive&&on(P.x,P.y+19))held=true;
+      for(const m of G.manual){const p=manualEchoPos(m);if(on(p.x,p.y+19))held=true;}
+      for(const e of lagEchoes())if(on(e.x,e.y+19))held=true;
+    }
+    doorOpenT=lerp(doorOpenT,held?1:0,.3);
+  } else doorOpenT=1;
+  // gems
+  if(lvl.gem)for(const g of lvl.gem){
+    if(!g.got&&Math.abs(P.x-g[0])<32&&Math.abs(P.y-g[1])<44){g.got=true;G.gemsGot++;SFX.coin();updateHUD();}
+  }
+  // exit
+  const ex=lvl.exit;
+  const locked=G.gemsGot<G.needGems;
+  if(P.alive&&Math.abs(P.x-ex[0])<38&&Math.abs(P.y-ex[1])<52&&!locked)win();
+}
+
+/* ---------- death / win ---------- */
+function die(reason){
+  if(!P.alive)return;
+  P.alive=false;G.deadT=0;G.deaths++;G.shake=.5;
+  SFX.death();
+  showBig('YOU KILLED YOURSELF',reason+' • '+QUIP(QUIPS_DIE));
+  flashOn(); updateHUD();
+}
+function win(){
+  G.state='win';G.winT=0;SFX.win();
+  const lvl=LEVELS[G.lv];
+  const t=G.t, prev=G.bestRuns[G.lv], rec=!(prev>=0)||t<prev;
+  if(rec)G.bestRuns[G.lv]=t;
+  lsSet('best',G.bestRuns);
+  const done=lsGet('done',{});done[G.lv]=true;lsSet('done',done);
+  showBig('LEVEL CLEAR!',QUIP(QUIPS_WIN));
+  setTimeout(()=>{
+    document.getElementById('winStats').innerHTML=
+      'Time: <span class="v">'+fmtTime(t)+'</span>'+(rec?' <span class="newRec">NEW RECORD! ✦</span>':((typeof prev==='number')?' (best: '+fmtTime(prev)+')':''))+
+      '<br>Deaths: <span class="v">'+faNum(G.deaths)+'</span>'+
+      (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
+    document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
+      ?'End of the prototype! If you liked it, this was only 5 of 30 levels of the full version.'
+      :QUIP(QUIPS_WIN);
+    document.getElementById('btnNext').style.display=G.lv===LEVELS.length-1?'none':'';
+    showPanel('winPanel');
+  },900);
+}

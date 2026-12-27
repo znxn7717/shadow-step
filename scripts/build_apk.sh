@@ -1,0 +1,83 @@
+#!/bin/bash
+# Build Shadow Step APK without Gradle: ECJ -> d8 -> aapt2 -> zipalign -> apksigner.
+#
+# Toolchain: run scripts/fetch_android_tools.sh once (downloads ecj.jar + build-tools +
+# platform jar), or set ANDROID_TOOLS to an existing folder with the same layout.
+#
+# Keystore: android/keystore/shadowstep.keystore is created on first run and REUSED
+# afterwards. Keep it — updating the app over an existing install requires the same key.
+# Override location via SHADOWSTEP_KS / SHADOWSTEP_KS_PASS.
+set -e
+cd "$(dirname "$0")/.."
+
+TOOLS="${ANDROID_TOOLS:-tools}"
+BT="$TOOLS/build-tools/34.0.0"
+PLAT="$TOOLS/platforms/android-34/android.jar"
+ECJ="$TOOLS/ecj.jar"
+OUT=build
+APP=android/app
+DL="${1:-dist}"
+
+for f in "$BT/d8" "$BT/aapt2" "$BT/zipalign" "$BT/apksigner" "$PLAT" "$ECJ"; do
+  [ -f "$f" ] || { echo "MISSING: $f — run scripts/fetch_android_tools.sh or set ANDROID_TOOLS"; exit 1; }
+done
+
+# fresh web build is part of the APK asset
+bash scripts/build.sh >/dev/null
+mkdir -p "$DL" "$APP/assets" android/keystore "$OUT/classes" "$OUT/dex"
+cp "$DL/shadow-step.html" "$APP/assets/index.html"
+
+echo "== 1/6 compile (ECJ) =="
+java -jar "$ECJ" -source 8 -target 8 \
+  -bootclasspath "$PLAT" -classpath "$PLAT" \
+  -d "$OUT/classes" \
+  "$APP/src/com/zai/shadowstep/MainActivity.java" 2>&1 | grep -v "^$" | head -5 || true
+[ -f "$OUT/classes/com/zai/shadowstep/MainActivity.class" ] || { echo "COMPILE FAILED"; exit 1; }
+echo "   classes OK"
+
+echo "== 2/6 dex (d8) =="
+"$BT/d8" --release --min-api 21 --lib "$PLAT" \
+  --output "$OUT/dex" "$OUT/classes"/com/zai/shadowstep/*.class 2>&1 | head -3 || true
+[ -f "$OUT/dex/classes.dex" ] || { echo "DEX FAILED"; exit 1; }
+echo "   classes.dex OK ($(du -h "$OUT/dex/classes.dex" | cut -f1))"
+
+echo "== 3/6 package resources (aapt2) =="
+"$BT/aapt2" compile --dir "$APP/res" -o "$OUT/res.zip"
+"$BT/aapt2" link -o "$OUT/unsigned.apk" \
+  -I "$PLAT" \
+  --manifest "$APP/AndroidManifest.xml" \
+  --version-code 3 --version-name 1.2 \
+  -A "$APP/assets" \
+  "$OUT/res.zip" --auto-add-overlay
+[ -f "$OUT/unsigned.apk" ] || { echo "AAPT2 FAILED"; exit 1; }
+echo "   unsigned base OK ($(du -h "$OUT/unsigned.apk" | cut -f1))"
+
+echo "== 4/6 add classes.dex =="
+cp "$OUT/dex/classes.dex" "$OUT/classes.dex"
+( cd "$OUT" && zip -q unsigned.apk classes.dex )
+echo "   dex added"
+
+echo "== 5/6 zipalign =="
+"$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+echo "   aligned"
+
+echo "== 6/6 sign (v1+v2+v3) =="
+KS="${SHADOWSTEP_KS:-android/keystore/shadowstep.keystore}"
+KSPASS="${SHADOWSTEP_KS_PASS:-shadowstep}"
+if [ ! -f "$KS" ]; then
+  echo "   creating new keystore at $KS (keep it for future updates!)"
+  keytool -genkeypair -keystore "$KS" -storepass "$KSPASS" -keypass "$KSPASS" \
+    -alias shadowstep -keyalg RSA -keysize 2048 -validity 10950 \
+    -dname "CN=Shadow Step, OU=Games, O=ZAI, L=Tehran, C=IR" >/dev/null 2>&1
+fi
+# v1: JAR signature — needed by the package installer on older devices,
+# v2+v3: full-file signatures — stronger and what modern Android shows in install UI.
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KSPASS" \
+  --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+  --out "$OUT/ShadowStep.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --print-certs "$OUT/ShadowStep.apk" | head -3
+cp "$OUT/ShadowStep.apk" "$DL/shadow-step.apk"
+echo ""
+echo "DONE: $DL/shadow-step.apk ($(du -h "$DL/shadow-step.apk" | cut -f1))"
+echo "Note: first install of any sideloaded APK triggers a Google Play Protect"
+echo "'unknown developer' warning — see INSTALL.md for details and options."
