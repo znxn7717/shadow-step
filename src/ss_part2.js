@@ -39,7 +39,6 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyE')recPressed=true;
   if(e.code==='KeyR'&&G.state==='play')startLevel(G.lv);
   if(e.code==='KeyM')toggleMute();
-  if(e.code==='KeyG')toggleGhost();
   if(e.code==='Escape'){G.state==='play'?pause():G.state==='pause'&&resume();}
   const m=KEYMAP[e.code];
   if(m){ if(m==='jump'&&!keys.jump)jumpPressed=true; keys[m]=true; anyKeyStart=true;
@@ -88,5 +87,5 @@ const QUIP=k=>k[Math.floor(Math.random()*k.length)];
 /* levels: per-level components, loaded via manifest */
 //__LEVELS_MANIFEST__
 
-/* echo palette */
-const ECHO_COLORS=['#7c5cff','#ff9f1c','#3ef0a0','#ff5ce1','#4dd2ff','#ffe14d'];
+/* shadows are monochrome gray: one color, no variety (player stays white) */
+const ECHO_COLOR='#9a9a9a';

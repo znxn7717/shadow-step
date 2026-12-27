@@ -2,10 +2,10 @@
 /* ================= RENDER ================= */
 function drawBG(){
   // plain solid backdrop
-  ctx.fillStyle='#070b14';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
 }
 function drawPlatform(p){
-  ctx.fillStyle='#0e1830';ctx.strokeStyle='rgba(25,227,255,.8)';ctx.lineWidth=2;
+  ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;
   roundRect(p[0],p[1],p[2],p[3],6);ctx.fill();ctx.stroke();
 }
 function roundRect(x,y,w,h,r){
@@ -26,19 +26,19 @@ function drawDoor(d){
   ctx.save();
   const hMax=d[3];
   // frame
-  ctx.strokeStyle='rgba(255,209,102,.7)';ctx.lineWidth=3;
+  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3;
   roundRect(d[0]-6,d[1]-6,d[2]+12,hMax+12,6);ctx.stroke();
   // sliding panel rises as it opens
   const ph=hMax*(1-open);
-  if(ph>2){ctx.fillStyle='rgba(255,209,102,.25)';ctx.fillRect(d[0],d[1],d[2],ph);
-    ctx.strokeStyle='#ffd166';ctx.strokeRect(d[0],d[1],d[2],ph);}
+  if(ph>2){ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(d[0],d[1],d[2],ph);
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.strokeRect(d[0],d[1],d[2],ph);}
   ctx.restore();
 }
 function drawButton(b){
   const held=isBtnHeld(b);
   ctx.save();
   const y=b[1]+(held?6:0);
-  ctx.fillStyle=held?'#3ef0a0':'#ff4d6d';
+  ctx.fillStyle=held?'#fff':'rgba(255,255,255,.35)';
   roundRect(b[0],y,44,10,4);ctx.fill();
   ctx.restore();
 }
@@ -53,19 +53,18 @@ function drawGem(g){
   if(g.got)return;
   const t=G.t*3, y=g[1]+Math.sin(t)*6;
   ctx.save();ctx.translate(g[0],y);ctx.rotate(Math.sin(t*.7)*.3);
-  ctx.fillStyle='#ffd166';
+  ctx.fillStyle='#fff';
   ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(11,0);ctx.lineTo(0,14);ctx.lineTo(-11,0);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(5,-2);ctx.lineTo(0,3);ctx.lineTo(-5,-2);ctx.closePath();ctx.fill();
   ctx.restore();
 }
 function drawExit(ex){
   const locked=G.gemsGot<G.needGems;
-  const col=locked?'#ff4d6d':'#3ef0a0';
+  const col=locked?'#ff2e63':'#fff';
   ctx.save();
   ctx.strokeStyle=col;ctx.lineWidth=3;
   roundRect(ex[0]-26,ex[1]-46,52,66,8);ctx.stroke();
   ctx.restore();
-  ctx.fillStyle=locked?'#ffb3c1':'#b8f7d8';
+  ctx.fillStyle=col;
   ctx.font='700 15px Arial,sans-serif';ctx.textAlign='center';
   if(!locked)ctx.fillText('EXIT',ex[0],ex[1]-58);
   else if(G.needGems)ctx.fillText('Need gems: '+faNum(G.gemsGot)+'/'+faNum(G.needGems),ex[0],ex[1]-58);
@@ -102,7 +101,7 @@ function drawGhost(){
   const f=G.bestRuns[G.lv];if(typeof f!=='number')return;
   const idx=Math.min(G.runTick-1,Math.floor(f*60));
   if(idx<0)return;
-  drawEchoNoAura(G.ghost.x,G.ghost.y,'#9db8d8',.25);
+  drawEchoNoAura(G.ghost.x,G.ghost.y,'#fff',.25);
 }
 function drawEchoNoAura(x,y,col,a){
   ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.lineCap='round';
@@ -114,7 +113,7 @@ function drawEchoNoAura(x,y,col,a){
 function drawSign(t){
   ctx.save();
   ctx.font='600 17px Arial,sans-serif';ctx.textAlign='center';
-  ctx.fillStyle='rgba(159,184,216,.85)';
+  ctx.fillStyle='rgba(255,255,255,.55)';
   // clamp inside the canvas so long hints never spill off-screen
   const half=ctx.measureText(t[2]).width/2;
   ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
@@ -125,11 +124,11 @@ function drawReadyIntro(){
   if(G.t>1.6)return;
   const a=clamp(1.4-G.t,0,1);
   ctx.save();ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(4,6,13,.6)';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#19e3ff';ctx.textAlign='center';
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
-  ctx.font='500 22px Arial,sans-serif';ctx.fillStyle='#9db8d8';
+  ctx.font='500 22px Arial,sans-serif';ctx.fillStyle='rgba(255,255,255,.6)';
   ctx.fillText(LEVELS[G.lv].hint,W/2,H/2+34);
   ctx.restore();
 }
@@ -150,10 +149,11 @@ function updateHUD(){
 function updateTimer(){
   document.querySelector('#hudTimer span').textContent=fmtTime(G.t);
 }
-function showBig(t,sub){
+function showBig(t,sub,danger){
   const m=document.getElementById('msg');
   m.innerHTML=t+(sub?'<div class="sub">'+sub+'</div>':'');
   m.classList.add('show');
+  m.classList.toggle('danger',!!danger);
 }
 function hideMsg(){document.getElementById('msg').classList.remove('show');}
 function flashOn(){const f=document.getElementById('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
@@ -168,9 +168,14 @@ function pause(){G.state='pause';showPanel('pausePanel');SFX.btn();}
 function resume(){if(G.state!=='pause')return;hidePanels();G.state='play';SFX.btn();ac();}
 function toggleMute(){sndOn=!sndOn;lsSet('snd',sndOn);syncMuteBtns();if(sndOn)SFX.btn();}
 function syncMuteBtns(){const t='Sound: '+(sndOn?'ON':'OFF');
-  document.getElementById('btnMuteTitle').textContent=t;document.getElementById('btnMuteP').textContent=t;
-  document.getElementById('btnGhostP').textContent='Ghost: '+(G.ghostOn?'ON':'OFF');}
-function toggleGhost(){G.ghostOn=!G.ghostOn;lsSet('ghost',G.ghostOn);syncMuteBtns();}
+  document.getElementById('btnMuteTitle').textContent=t;document.getElementById('btnMuteP').textContent=t;}
+// full exit: native bridge (Android APK) or window.close (web/PWA)
+function exitGame(){
+  SFX.btn();
+  if(window.ShadowBridge&&ShadowBridge.exitApp){ShadowBridge.exitApp();return;}
+  window.close();
+  setTimeout(()=>showHint('Close this tab to exit the game.'),400);
+}
 
 /* ---------- title screen level grid ---------- */
 function showTitle(){
@@ -185,7 +190,7 @@ function buildGrid(){
     d.className='lvCard'+(done[i]?' done':'');
     d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+l.name+'</div>'+
       '<div class="b">'+((typeof best==='number')
-        ?'<svg width="11" height="11" viewBox="0 0 24 24" fill="#ffd166" stroke="none"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>'+fmtTime(best)
+        ?'<svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" stroke="none"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>'+fmtTime(best)
         :'')+'</div>';
     d.onclick=()=>{ac();startLevel(i)};
     grid.appendChild(d);
@@ -229,11 +234,11 @@ function render(){
   for(const m of G.manual){const p=manualEchoPos(m);drawEcho(p.x,p.y,p.face,m.col,.85);}
   // player
   if(P.alive){
-    drawRunner(P.x,P.y,P.face,P.sq,'#19e3ff',0);
+    drawRunner(P.x,P.y,P.face,P.sq,'#fff',0);
   } else {
     // death pose
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
-    drawRunner(0,0,1,1,'#ff4d6d',0);ctx.restore();
+    drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
   drawReadyIntro();
   ctx.restore();
@@ -243,9 +248,9 @@ function drawTitleScene(){
   const T=(performance.now()/1000)%9;
   for(let k=3;k>=1;k--){
     const p=titlePos(T-k*.7);
-    drawEcho(p.x,p.y,1,ECHO_COLORS[(k-1)%ECHO_COLORS.length],.55);
+    drawEcho(p.x,p.y,1,ECHO_COLOR,.55);
   }
-  const p=titlePos(T);drawRunner(p.x,p.y,1,1,'#19e3ff',0);
+  const p=titlePos(T);drawRunner(p.x,p.y,1,1,'#fff',0);
 }
 function titlePos(t){
   // a simple looping patrol so the title screen shows the mechanic
@@ -277,7 +282,8 @@ document.getElementById('btnRestartP').onclick=()=>startLevel(G.lv);
 document.getElementById('btnLevelsP').onclick=()=>{SFX.btn();showTitle();};
 document.getElementById('btnMuteTitle').onclick=()=>toggleMute();
 document.getElementById('btnMuteP').onclick=()=>toggleMute();
-document.getElementById('btnGhostP').onclick=()=>toggleGhost();
+document.getElementById('btnExitP').onclick=()=>exitGame();
+document.getElementById('btnExitTitle').onclick=()=>exitGame();
 
 syncMuteBtns();
 showTitle();

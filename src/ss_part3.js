@@ -13,7 +13,7 @@ const GRAV=2500, MOVE=430, ACC=2600, FRICT=1900, JUMPV=-830, MAXFALL=1500;
 /* ---------- storage ---------- */
 function lsGet(k,d){try{const v=localStorage.getItem('ss_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}}
-G.bestRuns=lsGet('best',{}); sndOn=lsGet('snd',true); G.ghostOn=lsGet('ghost',true);
+G.bestRuns=lsGet('best',{}); sndOn=lsGet('snd',true); G.ghostOn=true; // best-run ghost always on (switch removed)
 
 /* ---------- level lifecycle ---------- */
 function startLevel(i){
@@ -115,7 +115,7 @@ function lagEchoes(){
     const idx=G.runTick-1-i*per;
     if(idx<0)continue;
     out.push({x:G.run[idx*3],y:G.run[idx*3+1],face:G.run[idx*3+2],
-      col:ECHO_COLORS[(i-1)%ECHO_COLORS.length],born:G.runTick-i*per});
+      col:ECHO_COLOR,born:G.runTick-i*per});
   }
   return out;
 }
@@ -130,7 +130,7 @@ function echoControlTick(){
     else{
       const frames=G.run.slice(recStart*3);
       if(frames.length>=30){
-        G.manual.push({frames,tick:0,col:ECHO_COLORS[G.manual.length%ECHO_COLORS.length]});
+        G.manual.push({frames,tick:0,col:ECHO_COLOR});
         SFX.echoIn();showHint('Shadow created — replaying your path!',1200);
         if(G.manual.length>lvl.maxEcho)G.manual.shift();
       } else showHint('Recording too short',900);
@@ -186,7 +186,7 @@ function die(reason){
   if(!P.alive)return;
   P.alive=false;G.deadT=0;G.deaths++;G.shake=.5;
   SFX.death();
-  showBig('YOU KILLED YOURSELF',reason+' • '+QUIP(QUIPS_DIE));
+  showBig('YOU KILLED YOURSELF',reason+' • '+QUIP(QUIPS_DIE),true);
   flashOn(); updateHUD();
 }
 function win(){

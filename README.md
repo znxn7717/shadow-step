@@ -45,6 +45,11 @@ Sideload `dist/shadow-step.apk` (Android 5.0+):
    certificate, so later updates install quietly.
 4. No-install alternative: open `dist/shadow-step.html` in mobile Chrome.
 
+**Updating an installed copy:** just sideload the new APK — Android
+installs it over the existing app like a regular update (same package
+`com.zai.shadowstep`, same committed signing key, constant version code), so
+never uninstall first: that is unnecessary and wipes saved best times.
+
 The warning only goes away by publishing on Google Play (one-time $25 fee,
 which vouches for the developer account) or by that first "Install anyway".
 Correct signing does not remove it — Play Protect talks about *developer
@@ -67,11 +72,12 @@ scripts/run_web_tests.sh
 
 The Android path is deliberately toolchain-minimal: ECJ compiles the single
 `MainActivity.java`, `d8` dexes it, `aapt2` packages, `apksigner` signs
-(v1+v2+v3). No SDK manager, no Gradle. The keystore is NOT kept in this
-repository — `build_apk.sh` creates one on first run or reuses the path you
-set in `SHADOWSTEP_KS` / `SHADOWSTEP_KS_PASS`; keep it privately, because
-updates over an existing install require the same key (a new key forces an
-uninstall and players lose their saved best times).
+(v1+v2+v3). No SDK manager, no Gradle. The signing keystore IS committed
+(`android/keystore/shadowstep.keystore`) on purpose: Android installs an
+APK over an existing copy only when package, version code and signing key
+all match — one shared key guarantees every build, from any machine,
+updates any previous one without an uninstall. Do not delete or regenerate
+it. `SHADOWSTEP_KS` / `SHADOWSTEP_KS_PASS` still override for private keys.
 
 ## Level architecture (components)
 
@@ -124,15 +130,29 @@ android/
 dist/                 final artifacts (single-file HTML and APK)
 ```
 
-The launcher icon is a scene drawn with the game's own art (runner, echo,
-exit). Generator scripts for it are one-off tools and stay **out of
-the repo** — only the generated PNGs under `android/app/res/` are versioned.
+The launcher icon is minimal and monochrome: a white runner with its gray
+echo on a black background, matching the game's palette. It uses the
+standard Android adaptive-icon structure — vector drawables
+(`drawable/ic_launcher_{bg,fg,mono}.xml`), a `<monochrome>` layer for
+Android 13+ themed icons, and legacy PNGs at every density bucket
+(`mipmap-mdpi..xxxhdpi`, 48–192 px). The old PNG-only icon drew thin,
+low-contrast lines that became invisible at launcher sizes (it looked like
+"only a background color") and had no themed-icon support. Generator
+scripts for it are one-off tools and stay **out of the repo** — only the
+generated PNGs under `android/app/res/` are versioned. The same glyph —
+white runner with gray echo — is reused for every other mark the game
+shows: in-game menu logo and browser favicon, so the app presents one
+identical icon everywhere.
 
 ## Development rules (humans and AI agents)
 
 In short: never edit `dist/` directly (fix the source and rebuild); never
 change physics without consciously updating the tests; UI icons stay inline
-SVG; the visual style stays flat — no glow, shadows, gradients or blur. **The complete, binding agent
+SVG; the visual style stays flat and strictly minimal — pure black
+backgrounds, fully opaque black menus (only in-game overlays like the HUD,
+touch buttons and hints are transparent), monochrome art (white/grays) with a
+single red accent used only where distinction is essential (spikes, deaths,
+locked exit); no glow, shadows, gradients or blur. **The complete, binding agent
 instructions live in [AGENTS.md](AGENTS.md)** — read them before any change;
 they change only with the owner's explicit approval.
 

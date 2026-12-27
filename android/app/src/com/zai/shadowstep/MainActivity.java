@@ -4,12 +4,26 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView webView;
+
+    // JS bridge: the in-game EXIT button calls ShadowBridge.exitApp()
+    class Bridge {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    finishAndRemoveTask(); // full exit, also drops it from recents
+                    System.exit(0);
+                }
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,7 +40,8 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
 
         webView.setWebViewClient(new WebViewClient());
-        webView.setBackgroundColor(0xFF04060D);
+        webView.setBackgroundColor(0xFF000000);
+        webView.addJavascriptInterface(new Bridge(), "ShadowBridge");
 
         // Hide status + navigation bars for a game feel
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

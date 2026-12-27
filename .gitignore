@@ -11,6 +11,6 @@ scripts/_check.js
 .DS_Store
 Thumbs.db
 
-# signing keys never belong in a public repo — keep yours privately
-android/keystore/
-*.keystore
+# the ONE shared signing key is versioned on purpose: every build must sign
+# identically so any new APK installs over any previous one (see README) —
+# do NOT delete or regenerate android/keystore/shadowstep.keystore

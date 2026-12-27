@@ -3,104 +3,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDggMTA4Ij48cmVjdCB3aWR0aD0iMTA4IiBoZWlnaHQ9IjEwOCIgZmlsbD0iIzAwMCIvPjxnIHN0cm9rZT0iIzgwODA4MCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMy45LDEzLjEpIHNjYWxlKDAuODUpIj48Y2lyY2xlIGN4PSI1NSIgY3k9IjM4LjUiIHI9IjYiIGZpbGw9IiM4MDgwODAiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik01NSw0NS41TDUyLDYxLjUiIHN0cm9rZS13aWR0aD0iNy41Ii8+PHBhdGggZD0iTTU0LDQ5LjVMNDMuNSw1MS41TTU0LDQ5LjVMNjQsNTUiIHN0cm9rZS13aWR0aD0iNi41Ii8+PHBhdGggZD0iTTUyLDYxLjVMNjEuNSw2OUw1OC41LDgwTTUyLDYxLjVMNDQuNSw3MS41TDM1LjUsNzMuNSIgc3Ryb2tlLXdpZHRoPSI3Ii8+PC9nPjxnIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBmaWxsPSJub25lIj48Y2lyY2xlIGN4PSI1NSIgY3k9IjM4LjUiIHI9IjYiIGZpbGw9IiNmZmYiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGQ9Ik01NSw0NS41TDUyLDYxLjUiIHN0cm9rZS13aWR0aD0iNy41Ii8+PHBhdGggZD0iTTU0LDQ5LjVMNDMuNSw1MS41TTU0LDQ5LjVMNjQsNTUiIHN0cm9rZS13aWR0aD0iNi41Ii8+PHBhdGggZD0iTTUyLDYxLjVMNjEuNSw2OUw1OC41LDgwTTUyLDYxLjVMNDQuNSw3MS41TDM1LjUsNzMuNSIgc3Ryb2tlLXdpZHRoPSI3Ii8+PC9nPjwvc3ZnPg==">
 <title>SHADOW STEP</title>
 <style>
   :root{
-    --bg:#070b14; --cyan:#19e3ff; --pink:#ff4d6d; --purple:#7c5cff;
-    --gold:#ffd166; --red:#ff2e63; --green:#3ef0a0; --dim:#233052;
+    --bg:#000; --fg:#fff; --dim:rgba(255,255,255,.55); --red:#ff2e63;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:#04060d;overflow:hidden;
+  html,body{height:100%;background:#000;overflow:hidden;
     font-family:"Segoe UI",Roboto,Arial,sans-serif;}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:#04060d;}
+    background:#000;}
   #stage{position:relative;overflow:hidden;border-radius:8px;}
   canvas{display:block;width:100%;height:100%;background:var(--bg);}
 
   /* ---------- HUD ---------- */
   #hud{position:absolute;inset:0;pointer-events:none;font-size:1em;}
   .hudBox{position:absolute;top:.6em;padding:.4em .85em;border-radius:.6em;
-    background:rgba(7,11,20,.8);
-    border:1px solid rgba(25,227,255,.28);color:#cfe9ff;
+    background:transparent;border:none;color:var(--dim);
     font-size:.95em;letter-spacing:.02em;white-space:nowrap;
     display:flex;align-items:center;gap:.45em;}
   .hudBox svg{flex:none;display:block;}
-  #hudLevel{left:.6em;color:var(--cyan);border-color:rgba(25,227,255,.4);}
-  #hudTimer{right:.6em;color:#cfe9ff;}
-  #hudDeaths{left:50%;transform:translateX(-50%);color:var(--red);border-color:rgba(255,46,99,.45);}
-  #hudDeaths small{color:#ffb3c1;font-size:.75em;margin-left:.15em;min-height:1.1em;}
-  #hudEchoes{top:3em;left:.6em;color:var(--purple);border-color:rgba(124,92,255,.4);font-size:.85em;}
+  #hudLevel{left:.6em;color:var(--fg);}
+  #hudTimer{right:.6em;color:var(--dim);}
+  #hudDeaths{left:50%;transform:translateX(-50%);color:var(--red);}
+  #hudDeaths small{color:var(--dim);font-size:.75em;margin-left:.15em;min-height:1.1em;}
+  #hudEchoes{top:3em;left:.6em;color:var(--dim);font-size:.85em;}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
-    font-size:2.6em;font-weight:900;color:var(--pink);text-align:center;width:90%;
+    font-size:2.6em;font-weight:900;color:#fff;text-align:center;width:90%;
     opacity:0;transition:none;pointer-events:none;letter-spacing:.03em;}
+  #msg.danger{color:var(--red);}
   #msg.show{opacity:1;transform:translate(-50%,-50%) scale(1);
     transition:transform .12s cubic-bezier(.2,1.6,.4,1),opacity .05s;}
-  #msg .sub{display:block;font-size:.45em;font-weight:400;color:#ffd6de;margin-top:.5em;}
+  #msg .sub{display:block;font-size:.45em;font-weight:400;color:var(--dim);margin-top:.5em;}
   #flash{position:absolute;inset:0;background:rgba(255,20,60,.3);
     opacity:0;pointer-events:none;}
   #flash.on{animation:flashA .5s ease-out;}
   @keyframes flashA{0%{opacity:1}100%{opacity:0}}
 
   #hint{position:absolute;bottom:1em;left:50%;transform:translateX(-50%);
-    background:rgba(7,11,20,.72);border:1px solid rgba(25,227,255,.35);color:#bfe9ff;
+    background:transparent;border:none;color:rgba(255,255,255,.85);
     padding:.45em 1em;border-radius:.6em;font-size:1em;opacity:0;transition:opacity .4s;
     max-width:92%;text-align:center;pointer-events:none;}
   #hint.show{opacity:1;}
 
   /* ---------- Panels ---------- */
   .panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-    background:rgba(4,6,13,.82);z-index:10;}
+    background:#000;z-index:10;}
   .panel.show{display:flex;}
-  .card{background:#0a1020;border:1px solid rgba(25,227,255,.5);
+  .card{background:transparent;border:none;
     border-radius:1em;padding:1.6em 2em;max-width:92%;max-height:92%;overflow-y:auto;
-    text-align:center;color:#dfeeff;}
+    text-align:center;color:#fff;}
   .logo{font-size:3.2em;font-weight:900;letter-spacing:.06em;line-height:1.05;
-    color:var(--cyan);}
+    color:var(--fg);}
   .logoMark{margin-bottom:.15em;}
-  .logoSub{font-size:1.1em;font-weight:700;letter-spacing:.5em;color:var(--pink);
+  .logoSub{font-size:1.1em;font-weight:700;letter-spacing:.5em;color:var(--dim);
     margin:.1em 0 .4em;}
-  .tagline{color:#9db8d8;font-size:1.05em;margin-bottom:1.1em;}
-  .tagline b{color:var(--purple);}
+  .tagline{color:var(--dim);font-size:1.05em;margin-bottom:1.1em;}
+  .tagline b{color:var(--fg);}
   button{font-family:inherit;cursor:pointer;border:none;border-radius:.7em;
     padding:.55em 1.7em;font-size:1.05em;font-weight:700;margin:.25em;
     transition:transform .08s;}
   button:active{transform:scale(.95);}
-  .btnMain{background:#ff4d6d;color:#fff;
-    font-size:1.25em;padding:.6em 2.6em;letter-spacing:.14em;text-transform:uppercase;
-    border:1px solid rgba(255,255,255,.18);}
-  .btnSub{background:rgba(25,227,255,.1);color:var(--cyan);
-    border:1px solid rgba(25,227,255,.45);}
-  .btnSub:hover{background:rgba(25,227,255,.2);}
-  .btnTiny{background:rgba(124,92,255,.12);color:#c9bcff;border:1px solid rgba(124,92,255,.4);
+  .btnMain{background:#fff;color:#000;
+    font-size:1.25em;padding:.6em 2.6em;letter-spacing:.14em;text-transform:uppercase;}
+  .btnSub{background:transparent;color:#fff;
+    border:1px solid rgba(255,255,255,.55);}
+  .btnSub:hover{background:rgba(255,255,255,.12);}
+  .btnTiny{background:transparent;color:var(--dim);border:1px solid rgba(255,255,255,.35);
     font-size:.85em;padding:.4em 1em;}
   #lvGrid{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin:1em 0 .6em;}
   .lvCard{width:6.4em;padding:.6em .3em .5em;border-radius:.8em;cursor:pointer;
-    background:rgba(25,227,255,.06);border:1px solid rgba(25,227,255,.35);
+    background:transparent;border:1px solid rgba(255,255,255,.35);
     transition:transform .1s;}
   .lvCard:hover{transform:translateY(-3px);}
-  .lvCard .n{font-size:1.15em;font-weight:900;color:var(--cyan);width:2.4em;height:2.4em;margin:0 auto .2em;
+  .lvCard .n{font-size:1.15em;font-weight:900;color:var(--fg);width:2.4em;height:2.4em;margin:0 auto .2em;
     display:flex;align-items:center;justify-content:center;border-radius:50%;
-    background:rgba(25,227,255,.12);
-    border:1px solid rgba(25,227,255,.55);}
-  .lvCard .t{font-size:.8em;color:#9db8d8;}
-  .lvCard .b{font-size:.72em;color:var(--gold);margin-top:.2em;min-height:1.1em;
+    background:transparent;
+    border:1px solid rgba(255,255,255,.6);}
+  .lvCard .t{font-size:.8em;color:var(--dim);}
+  .lvCard .b{font-size:.72em;color:rgba(255,255,255,.75);margin-top:.2em;min-height:1.1em;
     display:flex;align-items:center;justify-content:center;gap:.28em;}
   .lvCard .b svg{flex:none;}
-  .lvCard.done{border-color:var(--green);}
-  .lvCard.done .n{color:var(--green);border-color:rgba(62,240,160,.65);
-    background:rgba(62,240,160,.12);}
-  .legend{margin-top:.9em;font-size:.82em;color:#7e97ba;line-height:1.9;}
-  .legend b{color:#cfe9ff;}
-  .kbd{display:inline-block;border:1px solid #3a4c77;border-bottom-width:2px;border-radius:.3em;
-    padding:0 .45em;background:#141d33;color:#cfe9ff;font-size:.95em;margin:0 .1em;}
+  .lvCard.done{border-color:#fff;}
+  .lvCard.done .n{color:#fff;border-color:#fff;}
+  .legend{margin-top:.9em;font-size:.82em;color:rgba(255,255,255,.5);line-height:1.9;}
+  .legend b{color:#fff;}
+  .kbd{display:inline-block;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:.3em;
+    padding:0 .45em;background:transparent;color:#fff;font-size:.95em;margin:0 .1em;}
 
   /* win stats */
-  .stats{font-size:1.05em;line-height:2;color:#cfe9ff;margin:.7em 0;}
-  .stats .v{color:var(--cyan);font-weight:800;}
-  .newRec{color:var(--gold);font-weight:900;}
-  .winTitle{font-size:2em;font-weight:900;color:var(--green);}
+  .stats{font-size:1.05em;line-height:2;color:#fff;margin:.7em 0;}
+  .stats .v{color:#fff;font-weight:800;}
+  .newRec{color:#fff;font-weight:900;}
+  .winTitle{font-size:2em;font-weight:900;color:#fff;}
   .winTitle svg{vertical-align:-.18em;margin-right:.12em;}
   .panel.show .card{animation:cardPop .28s cubic-bezier(.2,1.5,.4,1);}
   @keyframes cardPop{0%{transform:scale(.9);opacity:.3}100%{transform:scale(1);opacity:1}}
@@ -108,30 +106,21 @@
   /* ---------- touch controls ---------- */
   #touch{position:absolute;inset:0;pointer-events:none;display:none;z-index:5;}
   #touch.on{display:block;}
-  /* flat translucent controls so the level stays visible behind them */
+  /* transparent outlined controls so the level stays fully visible behind them */
   .tbtn{position:absolute;pointer-events:auto;border-radius:50%;
-    background:rgba(120,190,255,.16);
-    border:2px solid rgba(160,235,255,.55);color:#cfe9ff;
+    background:transparent;
+    border:2px solid rgba(255,255,255,.5);color:rgba(255,255,255,.8);
     display:flex;align-items:center;justify-content:center;
     user-select:none;-webkit-user-select:none;touch-action:none;}
-  .tbtn svg{display:block;width:46%;height:46%;color:#eafaff;}
+  .tbtn svg{display:block;width:46%;height:46%;color:#fff;}
   .tbtn.pressed{transform:scale(.93);
-    background:rgba(160,235,255,.30);}
+    background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.85);}
   #tLeft{left:2.2%;bottom:9%;width:3.4em;height:3.4em;}
   #tRight{left:calc(2.2% + 4em);bottom:9%;width:3.4em;height:3.4em;}
-  #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;border-color:rgba(255,150,170,.6);
-    background:rgba(255,140,160,.16);}
-  #tJump svg{color:#ffeef2;}
-  #tJump.pressed{transform:scale(.93);
-    background:rgba(255,140,170,.32);}
-  #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;
-    border-color:rgba(190,160,255,.62);display:none;
-    background:rgba(190,160,255,.16);}
-  #tRec svg{color:#e6dcff;}
+  #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;}
+  #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;display:none;}
   #tRec.show{display:flex;}
-  #tRec.pressed{background:rgba(190,160,255,.30);}
-  #tPause{right:.6em;top:3em;width:2.2em;height:2.2em;
-    background:rgba(120,190,255,.10);border-color:rgba(160,235,255,.45);}
+  #tPause{right:.6em;top:3em;width:2.2em;height:2.2em;}
   #tPause svg{width:52%;height:52%;}
 </style>
 </head>
@@ -156,7 +145,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
       <span>Shadows: 0</span>
     </div>
-    <div class="hudBox" id="hudRec" style="display:none;top:5em;left:.6em;color:var(--purple);border-color:rgba(124,92,255,.5)">
+    <div class="hudBox" id="hudRec" style="display:none;top:5em;left:.6em;color:var(--dim)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
       <span>Record shadow (E)</span>
     </div>
@@ -176,25 +165,19 @@
   <div class="panel show" id="titleScreen">
     <div class="card">
       <div class="logoMark">
-        <svg width="88" height="88" viewBox="0 0 64 64" fill="none">
-          <ellipse cx="32" cy="56" rx="17" ry="2.6" fill="rgba(25,227,255,.14)"/>
-          <g stroke="#7c5cff" stroke-width="3.2" stroke-linecap="round" opacity=".92">
-            <circle cx="24" cy="21" r="4.4"/>
-            <path d="M24 26.5l-1.5 11"/>
-            <path d="M22.5 33l6 4.5 1 7"/>
-            <path d="M22.5 33l-4.5 3.5-2 6"/>
-            <path d="M23.5 29l5.5 2"/>
-            <path d="M23.5 29l-6-1.5"/>
+        <svg width="96" height="96" viewBox="0 0 108 108" fill="none">
+          <g stroke="#808080" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(-3.9,13.1) scale(0.85)">
+            <circle cx="55" cy="38.5" r="6" fill="#808080" stroke="none"/>
+            <path d="M55,45.5L52,61.5" stroke-width="7.5"/>
+            <path d="M54,49.5L43.5,51.5M54,49.5L64,55" stroke-width="6.5"/>
+            <path d="M52,61.5L61.5,69L58.5,80M52,61.5L44.5,71.5L35.5,73.5" stroke-width="7"/>
           </g>
-          <g stroke="#19e3ff" stroke-width="3.4" stroke-linecap="round">
-            <circle cx="39" cy="14" r="4.6"/>
-            <path d="M39 19.5l-1.5 12"/>
-            <path d="M37.5 27.5l6 5 1.5 7.5"/>
-            <path d="M37.5 27.5l-4.5 4-1.5 7"/>
-            <path d="M38.5 23l6 2.5"/>
-            <path d="M38.5 23l-6-1.5"/>
+          <g stroke="#fff" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <circle cx="55" cy="38.5" r="6" fill="#fff" stroke="none"/>
+            <path d="M55,45.5L52,61.5" stroke-width="7.5"/>
+            <path d="M54,49.5L43.5,51.5M54,49.5L64,55" stroke-width="6.5"/>
+            <path d="M52,61.5L61.5,69L58.5,80M52,61.5L44.5,71.5L35.5,73.5" stroke-width="7"/>
           </g>
-          <ellipse cx="53" cy="52" rx="4.2" ry="5" stroke="#3ef0a0" stroke-width="2" opacity=".85"/>
         </svg>
       </div>
       <div class="logo">SHADOW STEP</div>
@@ -207,10 +190,11 @@
         Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
         &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
         Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span>
-        &nbsp;•&nbsp; Sound: <span class="kbd">M</span> &nbsp;•&nbsp; Ghost: <span class="kbd">G</span><br>
+        &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
         On mobile: touch buttons at the bottom • 5-level prototype
       </div>
       <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
+      <button class="btnTiny" id="btnExitTitle">EXIT</button>
     </div>
   </div>
 
@@ -220,7 +204,7 @@
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
         LEVEL CLEAR!</div>
       <div class="stats" id="winStats"></div>
-      <div id="winQuip" style="color:#9db8d8;font-size:.95em;margin-bottom:.8em;"></div>
+      <div id="winQuip" style="color:var(--dim);font-size:.95em;margin-bottom:.8em;"></div>
       <button class="btnMain" id="btnNext">NEXT LEVEL →</button>
       <button class="btnSub" id="btnAgain">RETRY</button>
       <button class="btnSub" id="btnLevels">LEVELS</button>
@@ -229,14 +213,14 @@
 
   <div class="panel" id="pausePanel">
     <div class="card">
-      <div class="winTitle" style="color:var(--cyan)">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/></svg>
+      <div class="winTitle" style="color:var(--fg)">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
         PAUSED</div>
       <button class="btnMain" id="btnResume">RESUME</button><br>
       <button class="btnSub" id="btnRestartP">RESTART LEVEL</button>
       <button class="btnSub" id="btnLevelsP">LEVELS</button><br>
-      <button class="btnTiny" id="btnMuteP">Sound: ON</button>
-      <button class="btnTiny" id="btnGhostP">Ghost: ON</button>
+      <button class="btnTiny" id="btnMuteP">Sound: ON</button><br>
+      <button class="btnTiny" id="btnExitP">EXIT</button>
     </div>
   </div>
  </div>

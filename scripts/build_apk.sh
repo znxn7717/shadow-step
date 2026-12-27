@@ -1,8 +1,9 @@
 #!/bin/bash
 # APK without Gradle: ECJ -> d8 -> aapt2 -> zipalign -> apksigner.
 # Toolchain: scripts/fetch_android_tools.sh once, or set ANDROID_TOOLS.
-# Keystore: android/keystore/shadowstep.keystore (first run creates it, then
-# reused — same key is required to update an existing install).
+# Keystore: android/keystore/shadowstep.keystore is COMMITTED on purpose —
+# every build signs with the same key, so any new APK installs over any
+# previous one like an update. Do NOT delete or regenerate it.
 # Override: SHADOWSTEP_KS / SHADOWSTEP_KS_PASS.
 set -e
 cd "$(dirname "$0")/.."
