@@ -1,33 +1,12 @@
 
 /* ================= RENDER ================= */
 function drawBG(){
-  // deep gradient + parallax grid + drifting shadow silhouettes
-  const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#0a1024');g.addColorStop(.55,'#070b16');g.addColorStop(1,'#04060d');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(35,48,82,.35)';ctx.lineWidth=1;
-  const off=(G.t*12)%80;
-  ctx.beginPath();
-  for(let x=-80+off;x<W;x+=80){ctx.moveTo(x,0);ctx.lineTo(x,H);}
-  for(let y=(off*.6)%80;y<H;y+=80){ctx.moveTo(0,y);ctx.lineTo(W,y);}
-  ctx.stroke();
-  // giant slow "shadow crowd" silhouettes
-  ctx.fillStyle='rgba(124,92,255,.05)';
-  for(let i=0;i<6;i++){
-    const bx=((i*260- G.t*8)%1600+1600)%1600-160, by=430+Math.sin(G.t*.3+i)*10;
-    ctx.beginPath();ctx.ellipse(bx,by,70,120,0,0,TAU);ctx.fill();
-  }
+  // plain solid backdrop
+  ctx.fillStyle='#070b14';ctx.fillRect(0,0,W,H);
 }
 function drawPlatform(p){
-  ctx.save();
-  ctx.shadowColor='rgba(25,227,255,.55)';ctx.shadowBlur=14;
   ctx.fillStyle='#0e1830';ctx.strokeStyle='rgba(25,227,255,.8)';ctx.lineWidth=2;
   roundRect(p[0],p[1],p[2],p[3],6);ctx.fill();ctx.stroke();
-  ctx.restore();
-  // top glow line
-  const gr=ctx.createLinearGradient(p[0],p[1],p[0]+p[2],p[1]);
-  gr.addColorStop(0,'rgba(25,227,255,0)');gr.addColorStop(.5,'rgba(25,227,255,.9)');gr.addColorStop(1,'rgba(25,227,255,0)');
-  ctx.fillStyle=gr;ctx.fillRect(p[0]+4,p[1]-1,p[2]-8,3);
 }
 function roundRect(x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
@@ -35,13 +14,12 @@ function roundRect(x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
 }
 function drawSpikes(s){
-  ctx.save();ctx.shadowColor='rgba(255,46,99,.7)';ctx.shadowBlur=10;
   ctx.fillStyle='#ff2e63';
   const n=Math.floor(s[2]/16);
   ctx.beginPath();
   for(let i=0;i<n;i++){const x=s[0]+i*16;
     ctx.moveTo(x,s[1]+2);ctx.lineTo(x+8,s[1]-14);ctx.lineTo(x+16,s[1]+2);}
-  ctx.fill();ctx.restore();
+  ctx.fill();
 }
 function drawDoor(d){
   const open=doorOpenT;
@@ -49,7 +27,6 @@ function drawDoor(d){
   const hMax=d[3];
   // frame
   ctx.strokeStyle='rgba(255,209,102,.7)';ctx.lineWidth=3;
-  ctx.shadowColor='rgba(255,209,102,.6)';ctx.shadowBlur=12;
   roundRect(d[0]-6,d[1]-6,d[2]+12,hMax+12,6);ctx.stroke();
   // sliding panel rises as it opens
   const ph=hMax*(1-open);
@@ -62,7 +39,6 @@ function drawButton(b){
   ctx.save();
   const y=b[1]+(held?6:0);
   ctx.fillStyle=held?'#3ef0a0':'#ff4d6d';
-  ctx.shadowColor=held?'rgba(62,240,160,.8)':'rgba(255,77,109,.6)';ctx.shadowBlur=12;
   roundRect(b[0],y,44,10,4);ctx.fill();
   ctx.restore();
 }
@@ -77,7 +53,6 @@ function drawGem(g){
   if(g.got)return;
   const t=G.t*3, y=g[1]+Math.sin(t)*6;
   ctx.save();ctx.translate(g[0],y);ctx.rotate(Math.sin(t*.7)*.3);
-  ctx.shadowColor='rgba(255,209,102,.9)';ctx.shadowBlur=16;
   ctx.fillStyle='#ffd166';
   ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(11,0);ctx.lineTo(0,14);ctx.lineTo(-11,0);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(5,-2);ctx.lineTo(0,3);ctx.lineTo(-5,-2);ctx.closePath();ctx.fill();
@@ -87,26 +62,18 @@ function drawExit(ex){
   const locked=G.gemsGot<G.needGems;
   const col=locked?'#ff4d6d':'#3ef0a0';
   ctx.save();
-  ctx.strokeStyle=col;ctx.lineWidth=3;ctx.shadowColor=col;ctx.shadowBlur=18;
+  ctx.strokeStyle=col;ctx.lineWidth=3;
   roundRect(ex[0]-26,ex[1]-46,52,66,8);ctx.stroke();
-  // portal swirl
-  ctx.globalAlpha=.9;
-  for(let i=0;i<3;i++){
-    ctx.beginPath();ctx.arc(ex[0],ex[1]-14,10+i*6+Math.sin(G.t*4+i)*2,0,TAU);
-    ctx.strokeStyle=col;ctx.globalAlpha=.5-i*.14;ctx.stroke();
-  }
   ctx.restore();
   ctx.fillStyle=locked?'#ffb3c1':'#b8f7d8';
   ctx.font='700 15px Arial,sans-serif';ctx.textAlign='center';
   if(!locked)ctx.fillText('EXIT',ex[0],ex[1]-58);
   else if(G.needGems)ctx.fillText('Need gems: '+faNum(G.gemsGot)+'/'+faNum(G.needGems),ex[0],ex[1]-58);
 }
-function drawRunner(x,y,face,sq,col,glow,trail,fillA){
+function drawRunner(x,y,face,sq,col,fillA){
   ctx.save();
   ctx.translate(x,y);ctx.scale(2-sq,sq);
   const bob=fillA?0:0;
-  // glow
-  ctx.shadowColor=col;ctx.shadowBlur=16;
   ctx.strokeStyle=col;ctx.lineWidth=3.2;ctx.lineCap='round';
   // body
   ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(0,6);ctx.stroke();
@@ -127,11 +94,7 @@ function drawRunner(x,y,face,sq,col,glow,trail,fillA){
 }
 function drawEcho(x,y,face,col,alpha){
   ctx.save();ctx.globalAlpha=alpha;
-  // ghost aura
-  const gr=ctx.createRadialGradient(x,y,2,x,y,26);
-  gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'00');
-  ctx.fillStyle=gr;ctx.fillRect(x-26,y-26,52,52);
-  drawRunner(x,y,face,1,col,true,0,1);
+  drawRunner(x,y,face,1,col,1);
   ctx.restore();
 }
 function drawGhost(){
@@ -152,7 +115,6 @@ function drawSign(t){
   ctx.save();
   ctx.font='600 17px Arial,sans-serif';ctx.textAlign='center';
   ctx.fillStyle='rgba(159,184,216,.85)';
-  ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=6;
   // clamp inside the canvas so long hints never spill off-screen
   const half=ctx.measureText(t[2]).width/2;
   ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
@@ -166,9 +128,8 @@ function drawReadyIntro(){
   ctx.fillStyle='rgba(4,6,13,.6)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#19e3ff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
-  ctx.shadowColor='rgba(25,227,255,.7)';ctx.shadowBlur=30;
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
-  ctx.font='500 22px Arial,sans-serif';ctx.fillStyle='#9db8d8';ctx.shadowBlur=0;
+  ctx.font='500 22px Arial,sans-serif';ctx.fillStyle='#9db8d8';
   ctx.fillText(LEVELS[G.lv].hint,W/2,H/2+34);
   ctx.restore();
 }
@@ -268,18 +229,11 @@ function render(){
   for(const m of G.manual){const p=manualEchoPos(m);drawEcho(p.x,p.y,p.face,m.col,.85);}
   // player
   if(P.alive){
-    // motion trail
-    for(let i=6;i<Math.min(18,G.runTick);i+=6){
-      const idx=G.runTick-1-i;if(idx<0)break;
-      ctx.globalAlpha=.25-i*.01;
-      drawRunner(G.run[idx*3],G.run[idx*3+1],G.run[idx*3+2],1,'#19e3ff',false,0,1);
-      ctx.globalAlpha=1;
-    }
-    drawRunner(P.x,P.y,P.face,P.sq,'#19e3ff',true,0,0);
+    drawRunner(P.x,P.y,P.face,P.sq,'#19e3ff',0);
   } else {
     // death pose
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
-    drawRunner(0,0,1,1,'#ff4d6d',true,0,0);ctx.restore();
+    drawRunner(0,0,1,1,'#ff4d6d',0);ctx.restore();
   }
   drawReadyIntro();
   ctx.restore();
@@ -291,7 +245,7 @@ function drawTitleScene(){
     const p=titlePos(T-k*.7);
     drawEcho(p.x,p.y,1,ECHO_COLORS[(k-1)%ECHO_COLORS.length],.55);
   }
-  const p=titlePos(T);drawRunner(p.x,p.y,1,1,'#19e3ff',true,0,0);
+  const p=titlePos(T);drawRunner(p.x,p.y,1,1,'#19e3ff',0);
 }
 function titlePos(t){
   // a simple looping patrol so the title screen shows the mechanic

@@ -1,6 +1,6 @@
 # Shadow Step
 
-A neon platformer about **racing your own past**. Every few seconds the game
+A minimal platformer about **racing your own past**. Every few seconds the game
 records your moves and replays them as a "shadow" that hunts you down —
 outrun it, or team up with it (record a shadow and let it hold doors open).
 Reach the exit before your own history catches up.
@@ -8,13 +8,13 @@ Reach the exit before your own history catches up.
 Structure: game source lives in `src/` (four parts) plus per-level
 components in `src/levels/`; `scripts/build.sh` concatenates everything into
 **one single HTML file**. The Android build is a thin WebView shell around
-that same file. No frameworks, no npm, no Gradle — the whole game is ~47 KB.
+that same file. No frameworks, no npm, no Gradle — the whole game is ~42 KB.
 
 This public repository contains the **free** part of the game only.
 
 ## Project purpose (zero-knowledge intro)
 
-Shadow Step is a single-file HTML5 neon platformer about racing your own
+Shadow Step is a single-file HTML5 platformer about racing your own
 past: every few seconds the player's moves are recorded and replayed as a
 "shadow" echo — lethal in some levels, a teammate in others (record with E
 and let it hold doors open). The game source lives in four parts under
@@ -108,7 +108,7 @@ Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 
 ```
 src/                  game source (four parts, concatenated by build.sh)
-  ss_part1.html       markup + CSS (HUD, panels, frosted-glass touch buttons)
+  ss_part1.html       markup + CSS (HUD, panels, flat touch buttons)
   ss_part2.js         constants, synth audio, input, levels manifest slot
   ss_part3.js         physics, shadows, collisions, recording
   ss_part4.js         rendering, panels, save system, main loop
@@ -125,14 +125,14 @@ dist/                 final artifacts (single-file HTML and APK)
 ```
 
 The launcher icon is a scene drawn with the game's own art (runner, echo,
-exit portal). Generator scripts for it are one-off tools and stay **out of
+exit). Generator scripts for it are one-off tools and stay **out of
 the repo** — only the generated PNGs under `android/app/res/` are versioned.
 
 ## Development rules (humans and AI agents)
 
 In short: never edit `dist/` directly (fix the source and rebuild); never
 change physics without consciously updating the tests; UI icons stay inline
-SVG; touch buttons stay frosted glass. **The complete, binding agent
+SVG; the visual style stays flat — no glow, shadows, gradients or blur. **The complete, binding agent
 instructions live in [AGENTS.md](AGENTS.md)** — read them before any change;
 they change only with the owner's explicit approval.
 
