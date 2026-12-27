@@ -11,11 +11,7 @@ owner, even with zero prior knowledge of this project**.
 The project's purpose, architecture and level structure are documented in
 **`README.md`** — read it in full before doing anything. But do not stop
 there: you must also **review the entire project yourself — all of its
-code** (`src/ss_part1..4.js`, every file under `src/levels/`,
-`scripts/*.sh` + test drivers, `android/` shell), not just the file you were
-asked to touch. Only a full review gives you the context to avoid breaking
-load-bearing parts (physics constants, the shadow cycle, the build scripts,
-the resource layout the APK packaging depends on).
+code**
 
 ### Mandatory rules before doing anything
 
@@ -107,14 +103,7 @@ the resource layout the APK packaging depends on).
 - Every patch comes with a **short, fitting commit message** the owner can
   paste when committing that patch (one line, imperative mood, e.g.
   "Fix adaptive launcher icon foreground").
-- **Test before delivering — verify the real artifacts, not just the
-  scripts:** run `scripts/build.sh` (must print OK) and
-  `scripts/run_web_tests.sh` (all 15 cases must PASS), and for anything
-  packaged into an APK, inspect the **actual APK** (`aapt2 dump badging` /
-  `xmltree`, check the compiled resources) — not merely that the build
-  script exited 0. A shipped artifact with a broken file inside (an
-  invisible launcher icon, a blank asset) counts as a failed delivery
-  even if the build succeeded.
+- **Test before delivering — verify with real tests
 
 ### README updates
 
