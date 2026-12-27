@@ -1,12 +1,9 @@
 #!/bin/bash
-# Build Shadow Step APK without Gradle: ECJ -> d8 -> aapt2 -> zipalign -> apksigner.
-#
-# Toolchain: run scripts/fetch_android_tools.sh once (downloads ecj.jar + build-tools +
-# platform jar), or set ANDROID_TOOLS to an existing folder with the same layout.
-#
-# Keystore: android/keystore/shadowstep.keystore is created on first run and REUSED
-# afterwards. Keep it — updating the app over an existing install requires the same key.
-# Override location via SHADOWSTEP_KS / SHADOWSTEP_KS_PASS.
+# APK without Gradle: ECJ -> d8 -> aapt2 -> zipalign -> apksigner.
+# Toolchain: scripts/fetch_android_tools.sh once, or set ANDROID_TOOLS.
+# Keystore: android/keystore/shadowstep.keystore (first run creates it, then
+# reused — same key is required to update an existing install).
+# Override: SHADOWSTEP_KS / SHADOWSTEP_KS_PASS.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -71,8 +68,7 @@ if [ ! -f "$KS" ]; then
     -alias shadowstep -keyalg RSA -keysize 2048 -validity 10950 \
     -dname "CN=Shadow Step, OU=Games, O=ZAI, L=Tehran, C=IR" >/dev/null 2>&1
 fi
-# v1: JAR signature — needed by the package installer on older devices,
-# v2+v3: full-file signatures — stronger and what modern Android shows in install UI.
+# v1 for old installers, v2+v3 full-file signatures for modern Android.
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KSPASS" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out "$OUT/ShadowStep.apk" "$OUT/aligned.apk"

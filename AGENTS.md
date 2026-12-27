@@ -6,19 +6,16 @@ Any AI agent hired to develop or fix this project must read this section in
 full and follow it **without needing any extra explanation from the project
 owner, even with zero prior knowledge of this project**.
 
-### Project purpose (zero-knowledge intro)
+### Project purpose & full project review (mandatory first step)
 
-Shadow Step is a single-file HTML5 neon platformer about racing your own
-past: every few seconds the player's moves are recorded and replayed as a
-"shadow" echo — lethal in some levels, a teammate in others (record with E
-and let it hold doors open). The game source lives in four parts under
-`src/ss_part1..4`; `scripts/build.sh` concatenates them — plus per-level
-components — into the single-file build `dist/shadow-step.html` (no
-frameworks, no npm, no build tooling beyond concat; node is used only for
-`node --check`). The Android app is a minimal WebView shell around that same
-file, built by `scripts/build_apk.sh` without Gradle. Levels are components:
-one file per level in `src/levels/`, assembled by
-`src/levels/levels_manifest.js` into the `LEVELS` array the engine consumes.
+The project's purpose, architecture and level structure are documented in
+**`README.md`** — read it in full before doing anything. But do not stop
+there: you must also **review the entire project yourself — all of its
+code** (`src/ss_part1..4.js`, every file under `src/levels/`,
+`scripts/*.sh` + test drivers, `android/` shell), not just the file you were
+asked to touch. Only a full review gives you the context to avoid breaking
+load-bearing parts (physics constants, the shadow cycle, the build scripts,
+the resource layout the APK packaging depends on).
 
 ### Mandatory rules before doing anything
 
@@ -57,12 +54,15 @@ one file per level in `src/levels/`, assembled by
    obtained or validated into this repo.
 4. **Repository cleanliness — leave no trace:** never leave one-off files
    in the project (manual test scripts, temporary pixel probes, scratch or
-   intermediate files, screenshots). Anything you created for a task that
-   has no lasting value must be deleted before delivery. The repo keeps
-   only: game source (`src/` + `src/levels/`), the official build/test
-   pipeline (`scripts/`), the Android shell (`android/`), final artifacts
-   (`dist/`) and documentation. Build scripts must write intermediates
-   outside the source tree (use `build/`, which is gitignored).
+   intermediate files, screenshots, icon generators, build helper scripts).
+   Tools used only to produce or verify a deliverable — anything not part
+   of the game itself (e.g. `make_icons.py`) — must be **deleted from the
+   repository once the task is done**; keep them outside the repo (in your
+   own workspace) if you need to re-run them later. The repo keeps only:
+   game source (`src/` + `src/levels/`), the official build/test pipeline
+   (`scripts/`), the Android shell (`android/`), final artifacts (`dist/`)
+   and documentation. Build scripts must write intermediates outside the
+   source tree (use `build/`, which is gitignored).
 5. **Versioning:** do no version bumping for now; the owner decides
    versions personally, later. `versionCode`/`versionName` stay untouched
    in patches.
@@ -85,8 +85,12 @@ one file per level in `src/levels/`, assembled by
 - UI icons stay inline SVG — never substitute text glyphs/emoji. Touch
   buttons stay **frosted glass** (translucent fill + backdrop-filter).
 - The launcher icon must stay a faithful scene of the in-game art (same
-  runner/echo/exit geometry and colors); regenerate with
-  `android/icons/make_icons.py` when the in-game art changes.
+  runner/echo/exit geometry and colors). Icon generator scripts are one-off
+  tools: generate the PNGs into `android/app/res/`, then keep the script
+  itself outside the repo (see rule 4 above).
+- Keep comments short: a comment explains intent in one line — never
+  multi-line essays that lengthen the code. Readers must get the needed
+  information without scrolling past prose.
 - The Android keystore never lives in this repo: `android/keystore/` is
   gitignored and the owner keeps it privately (a new key forces users to
   uninstall and lose saved best times).
@@ -96,15 +100,26 @@ one file per level in `src/levels/`, assembled by
 - Deliver ALL changes as **one single patch file** applicable with
   `git apply`, so the owner can review everything before committing —
   AI agents never commit or push themselves.
-- Verify before delivering: `scripts/build.sh` (must print OK) and
-  `scripts/run_web_tests.sh` (all 15 cases must PASS). For visual changes,
-  screenshot and check for blank areas or fallback glyphs. Verify the
-  patch applies on a fresh GitHub clone, not on your local tree.
+- Together with the patch, deliver the **built game files themselves**:
+  the web build (`dist/shadow-step.html`) and the Android build
+  (`dist/shadow-step.apk`) — the owner wants exactly **three files** per
+  delivery: patch + web build + APK.
+- Every patch comes with a **short, fitting commit message** the owner can
+  paste when committing that patch (one line, imperative mood, e.g.
+  "Fix adaptive launcher icon foreground").
+- **Test before delivering — verify the real artifacts, not just the
+  scripts:** run `scripts/build.sh` (must print OK) and
+  `scripts/run_web_tests.sh` (all 15 cases must PASS), and for anything
+  packaged into an APK, inspect the **actual APK** (`aapt2 dump badging` /
+  `xmltree`, check the compiled resources) — not merely that the build
+  script exited 0. A shipped artifact with a broken file inside (an
+  invisible launcher icon, a blank asset) counts as a failed delivery
+  even if the build succeeded.
 
 ### README updates
 
 - Keep `README.md` updated with every change or fix (structure, build,
   gameplay, troubleshooting) so future agents understand the project with
   zero extra explanation.
-- **The only exception is this AI-agent instructions section:** it may be
+- **The only exception is this AI-agent instructions section (AGENTS.md):** it may be
   changed only with the project owner's explicit approval.

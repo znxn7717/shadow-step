@@ -12,6 +12,20 @@ that same file. No frameworks, no npm, no Gradle — the whole game is ~47 KB.
 
 This public repository contains the **free** part of the game only.
 
+## Project purpose (zero-knowledge intro)
+
+Shadow Step is a single-file HTML5 neon platformer about racing your own
+past: every few seconds the player's moves are recorded and replayed as a
+"shadow" echo — lethal in some levels, a teammate in others (record with E
+and let it hold doors open). The game source lives in four parts under
+`src/ss_part1..4`; `scripts/build.sh` concatenates them — plus per-level
+components — into the single-file build `dist/shadow-step.html` (no
+frameworks, no npm, no build tooling beyond concat; node is used only for
+`node --check`). The Android app is a minimal WebView shell around that same
+file, built by `scripts/build_apk.sh` without Gradle. Levels are components:
+one file per level in `src/levels/`, assembled by
+`src/levels/levels_manifest.js` into the `LEVELS` array the engine consumes.
+
 ## Play (browser)
 
 Open `dist/shadow-step.html` in any browser — that's the whole game. It is
@@ -106,11 +120,13 @@ scripts/
   run_web_tests.sh    15-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
-  app/                manifest, res/ (icons, strings), src/ (MainActivity.java)
-  icons/make_icons.py launcher icon generator (Pillow) — redraws the in-game
-                      runner/echo/exit geometry; outputs into app/res
+  app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
 dist/                 final artifacts (single-file HTML and APK)
 ```
+
+The launcher icon is a scene drawn with the game's own art (runner, echo,
+exit portal). Generator scripts for it are one-off tools and stay **out of
+the repo** — only the generated PNGs under `android/app/res/` are versioned.
 
 ## Development rules (humans and AI agents)
 
