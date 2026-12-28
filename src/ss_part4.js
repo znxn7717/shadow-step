@@ -164,6 +164,7 @@ function updateHUD(){
   document.querySelector('#hudDeaths span').textContent=faNum(G.deaths);
   document.querySelector('#hudEchoes span').textContent=faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
   document.querySelector('#hudScore span').textContent=faNum(totalScore());
+  document.getElementById('hudScore').classList.toggle('neg',totalScore()<0);
   const rec=document.getElementById('hudRec');
   if(recStart>=0){rec.style.display='flex';rec.classList.add('recOn');rec.querySelector('span').textContent='REC';}
   else if(lvl.freeRec){rec.style.display='flex';rec.classList.remove('recOn');rec.querySelector('span').textContent='Record shadow (E)';}
@@ -201,24 +202,51 @@ function exitGame(){
   setTimeout(()=>showHint('Close this tab to exit the game.'),400);
 }
 
-/* ---------- title screen level grid ---------- */
-function showTitle(){
-  G.state='title';showPanel('titleScreen');buildGrid();
+/* ---------- menus: series cards on the title, stage list in its own panel ---------- */
+const SERIES=10; // stages per series — one title card per series keeps the menu compact
+function seriesRange(si){const a=si*SERIES;return {a,b:Math.min(LEVELS.length,a+SERIES)};}
+function seriesScore(si){const {a,b}=seriesRange(si);let s=0;
+  for(let k=a;k<b;k++)if(typeof G.scores[k]==='number')s+=G.scores[k];return s;}
+function scoreChip(v){ // trophy + latest standing score; red when negative
+  return '<span class="chip'+(v<0?' neg':'')+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>'+faNum(v)+'</span>';
 }
-function buildGrid(){
-  const grid=document.getElementById('lvGrid'),done=lsGet('done',{});
+function showTitle(){
+  G.state='title';showPanel('titleScreen');buildPacks();
+}
+function buildPacks(){
+  const grid=document.getElementById('packGrid'),done=lsGet('done',{});
   grid.innerHTML='';
-  LEVELS.forEach((l,i)=>{
+  for(let si=0;si*SERIES<LEVELS.length;si++){
+    const {a,b}=seriesRange(si);
+    let all=true;for(let k=a;k<b;k++)if(!done[k])all=false;
     const d=document.createElement('div');
-    const best=G.bestRuns[i];
+    d.className='packCard'+(all?' done':'');
+    d.innerHTML='<div class="n">'+faNum(a+1)+'-'+faNum(b)+'</div>'+
+      '<div class="t">SERIES '+faNum(si+1)+' · '+faNum(b-a)+' LEVELS</div>'+
+      '<div class="b">'+scoreChip(seriesScore(si))+'</div>';
+    d.onclick=()=>{ac();showLevels(si)};
+    grid.appendChild(d);
+  }
+}
+function showLevels(si){
+  const {a,b}=seriesRange(si);
+  G.state='title'; // menu context: nothing to resume, Esc does nothing here
+  document.getElementById('levelsTitle').textContent='LEVELS '+faNum(a+1)+'-'+faNum(b);
+  buildGrid(si);
+  showPanel('levelsPanel');
+}
+function buildGrid(si){
+  const grid=document.getElementById('stageGrid'),done=lsGet('done',{});
+  grid.innerHTML='';
+  const {a,b}=seriesRange(si||0);
+  for(let i=a;i<b;i++){
+    const d=document.createElement('div');
     d.className='lvCard'+(done[i]?' done':'');
-    d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+l.name+'</div>'+
-      '<div class="b">'+((typeof best==='number')
-        ?'<svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" stroke="none"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7z"/></svg>'+fmtTime(best)
-        :'')+'</div>';
+    d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
+      '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
     d.onclick=()=>{ac();startLevel(i)};
     grid.appendChild(d);
-  });
+  }
 }
 
 /* ---------- main loop ---------- */
@@ -302,10 +330,11 @@ addEventListener('resize',fit);fit();
 document.getElementById('btnPlay').onclick=()=>{ac();startLevel(0);};
 document.getElementById('btnNext').onclick=()=>{SFX.btn();nextLevel();};
 document.getElementById('btnAgain').onclick=()=>{SFX.btn();startLevel(G.lv);};
-document.getElementById('btnLevels').onclick=()=>{SFX.btn();showTitle();};
+document.getElementById('btnLevels').onclick=()=>{SFX.btn();showLevels(Math.floor(G.lv/SERIES));};
 document.getElementById('btnResume').onclick=()=>resume();
 document.getElementById('btnRestartP').onclick=()=>startLevel(G.lv);
-document.getElementById('btnLevelsP').onclick=()=>{SFX.btn();showTitle();};
+document.getElementById('btnLevelsP').onclick=()=>{SFX.btn();showLevels(Math.floor(G.lv/SERIES));};
+document.getElementById('btnBackTitle').onclick=()=>{SFX.btn();showTitle();};
 document.getElementById('btnMuteTitle').onclick=()=>toggleMute();
 document.getElementById('btnMuteP').onclick=()=>toggleMute();
 document.getElementById('btnExitP').onclick=()=>exitGame();

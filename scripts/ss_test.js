@@ -74,11 +74,10 @@
   T('L8-laser-safe-when-off',()=>{startLevel(7); const l=LEVELS[7].laser[0];
     G.t=l.per-0.2; P.x=l.x+30; P.y=l.y+10; contactTick(); return P.alive;});
 
-  // --- scoring: L1 and L5 were won above; totals sum in the HUD ---
-  T('score-saved-and-summed',()=>{const s=lsGet('score',{});
-    const hud=document.querySelector('#hudScore span').textContent;
-    const shown=parseInt(hud.replace(/\D/g,''),10);
-    return s[0]!==undefined&&s[0]>=100&&shown===totalScore()&&shown>=s[0];});
+  // --- scoring: a clear saves the standing; totals sum in the HUD ---
+  T('score-saved-and-summed',()=>{startLevel(0);G.t=10;G.deaths=0;win();
+    const s=lsGet('score',{});const shown=parseInt(document.querySelector('#hudScore span').textContent,10);
+    return s[0]===levelScore(0,10,0).total&&shown===totalScore();});
 
   // --- screen edges are solid walls: no wrap, no death — but the void below still kills ---
   T('edge-block-left',()=>{startLevel(0);P.x=-40;P.vx=-300;playerTick();
@@ -111,6 +110,31 @@
     return worse===levelScore(lv,60,9).total&&worse<2000&&better===levelScore(lv,25,0).total&&better>worse;});
   T('score-can-go-negative',()=>{startLevel(0);G.t=90;G.deaths=8;win();
     return G.scores[0]===levelScore(0,90,8).total&&G.scores[0]<0;});
+
+  // --- deaths hurt more: escalating penalty, harsher than the old flat 120 ---
+  T('score-death-penalty-escalates',()=>{const p1=levelScore(0,25,1).pen,p2=levelScore(0,25,2).pen,p3=levelScore(0,25,3).pen;
+    return p1>120&&p2>2*p1&&p3>2*p2;});
+
+  // --- series menu: one card per 10 stages; it opens the stage list ---
+  T('series-one-card',()=>{buildPacks();
+    return document.querySelectorAll('#packGrid .packCard').length===Math.ceil(LEVELS.length/10);});
+  T('series-card-shows-total',()=>{const c=document.querySelector('#packGrid .packCard');
+    return c.textContent.includes(String(totalScore()));});
+  T('series-card-opens-list',()=>{document.querySelector('#packGrid .packCard').dispatchEvent(new Event('click'));
+    return document.getElementById('levelsPanel').classList.contains('show')&&
+      document.querySelectorAll('#stageGrid .lvCard').length===Math.min(LEVELS.length,10);});
+  T('stage-card-shows-score-not-time',()=>{const c0=[...document.querySelectorAll('#stageGrid .lvCard')][0];
+    const txt=c0.querySelector('.b').textContent;
+    return txt.includes(String(G.scores[0]))&&!txt.includes('s');});
+  T('stage-card-negative-in-red',()=>{const c0=[...document.querySelectorAll('#stageGrid .lvCard')][0];
+    return G.scores[0]<0?c0.querySelector('.b .chip').classList.contains('neg'):true;});
+  T('stage-card-click-starts-level',()=>{[...document.querySelectorAll('#stageGrid .lvCard')][0].dispatchEvent(new Event('click'));
+    return G.state==='play'&&G.lv===0;});
+  T('levels-back-returns-title',()=>{showTitle();document.getElementById('btnBackTitle').dispatchEvent(new Event('click'));
+    return document.getElementById('titleScreen').classList.contains('show')&&
+      !document.getElementById('levelsPanel').classList.contains('show');});
+  T('pause-levels-opens-list',()=>{startLevel(0);pause();document.getElementById('btnLevelsP').dispatchEvent(new Event('click'));
+    const ok=document.getElementById('levelsPanel').classList.contains('show');showTitle();return ok;});
 
   return R.join('\n');
 })()

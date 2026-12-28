@@ -17,13 +17,14 @@ G.bestRuns=lsGet('best',{}); G.scores=lsGet('score',{}); sndOn=lsGet('snd',true)
 
 /* ---------- scoring ---------- */
 // smart score: difficulty base + speed vs par + flawless bonus - death penalty.
+// Deaths escalate: 150, 500, 1050, 1800... so repeat deaths bite ever harder.
 // No floor: a bad enough run scores below zero (and drags the total down).
 function levelScore(lv,t,deaths){
   const par=LEVELS[lv].par||25;
   const base=500+lv*150;                                // harder level = bigger base
   const speed=Math.max(0,Math.round(1200*par/(par+t))); // t=par -> 600, faster = more
   const flawless=deaths===0?500:0;                      // never died = bonus
-  const pen=deaths*120;                                 // every death costs
+  const pen=100*deaths*deaths+50*deaths;                // escalating death cost
   return {base,speed,flawless,pen,par,total:base+speed+flawless-pen};
 }
 function totalScore(){let s=0;for(const k in G.scores)s+=G.scores[k];return s;}

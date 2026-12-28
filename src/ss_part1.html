@@ -28,6 +28,7 @@
   #hudLevel{color:var(--fg);}
   #hudDeaths{color:var(--red);}
   #hudScore{color:var(--fg);}
+  #hudScore.neg{color:var(--red);}
   #hudScore span{font-weight:800;}
   #hudRec{display:none;color:var(--fg);}
   #hudRec.recOn{color:var(--red);}
@@ -89,7 +90,8 @@
   .btnSub:hover{background:rgba(255,255,255,.12);}
   .btnTiny{background:transparent;color:var(--dim);border:1px solid rgba(255,255,255,.35);
     font-size:.85em;padding:.4em 1em;}
-  #lvGrid{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin:1em 0 .6em;}
+  #stageGrid{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin:1em 0 .6em;}
+  #packGrid{display:flex;gap:.8em;justify-content:center;flex-wrap:wrap;margin:1.1em 0 .6em;}
   .lvCard{width:6.4em;padding:.6em .3em .5em;border-radius:.8em;cursor:pointer;
     background:transparent;border:1px solid rgba(255,255,255,.35);
     transition:transform .1s;}
@@ -104,6 +106,20 @@
   .lvCard .b svg{flex:none;}
   .lvCard.done{border-color:#fff;}
   .lvCard.done .n{color:#fff;border-color:#fff;}
+  /* one card per 10-stage series on the title; opens the stage list */
+  .packCard{width:12em;padding:.95em .6em .8em;border-radius:1em;cursor:pointer;
+    background:transparent;border:1px solid rgba(255,255,255,.35);
+    transition:transform .1s;}
+  .packCard:hover{transform:translateY(-3px);}
+  .packCard .n{font-size:1.65em;font-weight:900;color:var(--fg);letter-spacing:.05em;}
+  .packCard .t{font-size:.8em;color:var(--dim);margin-top:.12em;}
+  .packCard .b{font-size:.85em;color:rgba(255,255,255,.75);margin-top:.4em;min-height:1.2em;
+    display:flex;align-items:center;justify-content:center;}
+  .packCard.done{border-color:#fff;}
+  .chip{display:inline-flex;align-items:center;gap:.3em;}
+  .chip.neg{color:var(--red);}
+  .chip svg{flex:none;}
+  .panelTitle{font-size:1.55em;font-weight:900;color:var(--fg);margin-bottom:.25em;}
   .legend{margin-top:.9em;font-size:.82em;color:rgba(255,255,255,.5);line-height:1.9;}
   .legend b{color:#fff;}
   .kbd{display:inline-block;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:.3em;
@@ -205,7 +221,7 @@
       <div class="tagline">Your past moves come back as <b>shadows</b>.<br>
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
-      <div id="lvGrid"></div>
+      <div id="packGrid"></div>
       <div class="legend">
         Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
         &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
@@ -228,6 +244,15 @@
       <button class="btnMain" id="btnNext">NEXT LEVEL →</button>
       <button class="btnSub" id="btnAgain">RETRY</button>
       <button class="btnSub" id="btnLevels">LEVELS</button>
+    </div>
+  </div>
+
+  <div class="panel" id="levelsPanel">
+    <div class="card">
+      <div class="panelTitle" id="levelsTitle">LEVELS 1-10</div>
+      <div id="stageGrid"></div>
+      <div class="legend" style="margin:.2em 0 .5em;">Trophy = latest score of the level (red = negative)</div>
+      <button class="btnSub" id="btnBackTitle">&#8592; BACK</button>
     </div>
   </div>
 

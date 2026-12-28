@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (35 cases, headless browser)
+# gameplay regression suite (44 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -110,14 +110,27 @@ player and move on a fixed rhythm derived from level time.
 Score = `base + speed + flawless - penalty` (no floor — it can go
 **below zero**) where `base = 500 + 150*level#` (difficulty),
 `speed = 1200*par/(par + seconds)` against the level's target time `par`,
-`flawless = 500` for a deathless run, and `penalty = 120*deaths`. Fast,
-clean runs on hard levels pay the most; dying costs twice (the penalty plus
-the lost flawless bonus). Every clear **replaces** the level's standing —
-play better to raise it, play worse to lower it (even into the negatives) —
-and the HUD's one-row trophy icon always shows the **running total across
-all cleared levels**, so the total can drop too. The win panel prints the
+`flawless = 500` for a deathless run, and `penalty = 100*d^2 + 50*d` for
+`d` deaths — an **escalating** cost (150, 500, 1050, 1800, …) so every
+repeat death bites harder. Fast, clean runs on hard levels pay the most;
+dying costs twice (the penalty plus the lost flawless bonus). Every clear
+**replaces** the level's standing — play better to raise it, play worse to
+lower it (even into the negatives) — and the HUD's one-row trophy icon
+always shows the **running total across all cleared levels**, so the total
+can drop too (it turns red while negative). The win panel prints the
 full breakdown (base, speed vs par, flawless, deaths) plus the change
 against the previous standing.
+
+## Menus and records
+
+The title menu shows **one card per 10-stage series** — the range
+(`1-10`), the series number and the series' **latest total score** — so
+more series can be added later without crowding the menu. Clicking the
+card opens that series' **stage list** in its own page: each completed
+stage card shows the stage's latest standing score (trophy icon, red
+when negative) instead of the best time; the LEVELS buttons in the win
+and pause panels jump straight to the current series' list, and BACK
+returns to the title.
 
 ## HUD, pause and screen edges
 
@@ -164,7 +177,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    35-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    44-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
