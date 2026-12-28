@@ -159,16 +159,16 @@ function drawReadyIntro(){
 /* ---------- HUD / panels ---------- */
 function updateHUD(){
   const lvl=LEVELS[G.lv];
-  document.querySelector('#hudLevel span').textContent='Level '+faNum(G.lv+1)+': '+lvl.name;
+  document.querySelector('#hudLevel .lnum').textContent=faNum(G.lv+1);
+  document.querySelector('#hudLevel .lname').textContent='· '+lvl.name;
   document.querySelector('#hudDeaths span').textContent=faNum(G.deaths);
-  document.querySelector('#hudDeaths small').textContent=lvl.echoEvery?faNum(lvl.echoEvery)+'s shadow delay':(lvl.freeRec?'free recording (E)':'');
-  document.querySelector('#hudEchoes span').textContent='Shadows: '+faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
-  document.querySelector('#hudScore span').textContent='Score: '+faNum(totalScore());
+  document.querySelector('#hudEchoes span').textContent=faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
+  document.querySelector('#hudScore span').textContent=faNum(totalScore());
   const rec=document.getElementById('hudRec');
-  if(recStart>=0){rec.style.display='flex';document.querySelector('#hudRec span').textContent='RECORDING... (E to finish)';}
-  else if(LEVELS[G.lv].freeRec){rec.style.display='flex';document.querySelector('#hudRec span').textContent='Record shadow (E)';}
-  else rec.style.display='none';
-  document.getElementById('tRec').classList.toggle('show',!!LEVELS[G.lv].freeRec);
+  if(recStart>=0){rec.style.display='flex';rec.classList.add('recOn');rec.querySelector('span').textContent='REC';}
+  else if(lvl.freeRec){rec.style.display='flex';rec.classList.remove('recOn');rec.querySelector('span').textContent='Record shadow (E)';}
+  else{rec.style.display='none';rec.classList.remove('recOn');}
+  document.getElementById('tRec').classList.toggle('show',!!lvl.freeRec);
 }
 function updateTimer(){
   document.querySelector('#hudTimer span').textContent=fmtTime(G.t);
@@ -291,6 +291,10 @@ function fit(){
   const s=Math.min(innerWidth/W,innerHeight/H);
   const st=document.getElementById('stage');
   st.style.width=(W*s)+'px';st.style.height=(H*s)+'px';
+  // one-row HUD + pause scale with the stage so they fit every screen
+  const hud=document.getElementById('hud');
+  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*s)))+'px';
+  hud.classList.toggle('narrow',W*s<760);
 }
 addEventListener('resize',fit);fit();
 

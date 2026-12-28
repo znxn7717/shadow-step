@@ -61,7 +61,10 @@ bindT('tLeft',v=>keys.left=v); bindT('tRight',v=>keys.right=v);
 bindT('tJump',v=>{keys.jump=v; if(v){jumpPressed=true;anyKeyStart=true;} else if(P&&P.vy<0)P.vy*=.45;});
 document.getElementById('tRec').addEventListener('touchstart',e=>{e.preventDefault();recPressed=true;},{passive:false});
 document.getElementById('tRec').addEventListener('mousedown',e=>{e.preventDefault();recPressed=true;});
-document.getElementById('tPause').addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():resume();},{passive:false});
+// pause button: visible on web and touch alike (Esc still toggles too)
+const btnPause=document.getElementById('btnPause');
+btnPause.addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():(G.state==='pause'&&resume());},{passive:false});
+btnPause.addEventListener('click',()=>{G.state==='play'?pause():(G.state==='pause'&&resume());});
 if('ontouchstart' in window || navigator.maxTouchPoints>0) touchUI.classList.add('on');
 
 /* ---------- quips ---------- */

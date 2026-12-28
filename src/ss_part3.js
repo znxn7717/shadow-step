@@ -16,9 +16,15 @@ function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e)
 G.bestRuns=lsGet('best',{}); G.scores=lsGet('score',{}); sndOn=lsGet('snd',true);
 
 /* ---------- scoring ---------- */
-// level score: harder level = bigger base; faster + fewer deaths = more points
+// smart score: difficulty base + speed vs par + flawless bonus - death penalty.
+// No floor: a bad enough run scores below zero (and drags the total down).
 function levelScore(lv,t,deaths){
-  return Math.max(100,(1000+lv*200)+Math.max(0,Math.round(500-t*10))-deaths*100);
+  const par=LEVELS[lv].par||25;
+  const base=500+lv*150;                                // harder level = bigger base
+  const speed=Math.max(0,Math.round(1200*par/(par+t))); // t=par -> 600, faster = more
+  const flawless=deaths===0?500:0;                      // never died = bonus
+  const pen=deaths*120;                                 // every death costs
+  return {base,speed,flawless,pen,par,total:base+speed+flawless-pen};
 }
 function totalScore(){let s=0;for(const k in G.scores)s+=G.scores[k];return s;}
 
@@ -91,6 +97,9 @@ function moveAndCollide(){
     else if(P.vy<0)P.y=w[1]+w[3]+19;
     P.vy=0;box={x:P.x-13,y:P.y-19,w:26,h:38};
   }}
+  // left and right screen edges are solid walls: the player can never leave
+  // the screen sideways — nothing happens there (no wrap, no death)
+  if(P.x<13)P.x=13; else if(P.x>W-13)P.x=W-13;
   if(P.y>H+120){die('fell into the void');return;}
   if(spikeHit(P.x,P.y))die('spikes');
   // if a closing door overlaps the player, push them out horizontally (no cheese, no stuck)
@@ -227,10 +236,10 @@ function win(){
   const t=G.t, prev=G.bestRuns[G.lv], rec=!(prev>=0)||t<prev;
   if(rec)G.bestRuns[G.lv]=t;
   lsSet('best',G.bestRuns);
-  // score: best per level is kept; HUD shows the running total
-  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv]||0;
-  const scRec=sc>scPrev;
-  if(scRec)G.scores[G.lv]=sc;
+  // score: every clear REPLACES the level's standing — play better to raise
+  // it, play worse to lower it (even below zero); the total follows along
+  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv];
+  G.scores[G.lv]=sc.total;
   lsSet('score',G.scores);
   const done=lsGet('done',{});done[G.lv]=true;lsSet('done',done);
   showBig('LEVEL CLEAR!',QUIP(QUIPS_WIN));
@@ -239,7 +248,11 @@ function win(){
     document.getElementById('winStats').innerHTML=
       'Time: <span class="v">'+fmtTime(t)+'</span>'+(rec?' <span class="newRec">NEW RECORD! ✦</span>':((typeof prev==='number')?' (best: '+fmtTime(prev)+')':''))+
       '<br>Deaths: <span class="v">'+faNum(G.deaths)+'</span>'+
-      '<br>Score: <span class="v">'+faNum(sc)+'</span>'+(scRec?'':' (best: '+faNum(scPrev)+')')+
+      '<br>Score: <span class="v">'+faNum(sc.total)+'</span>'+
+      (typeof scPrev!=='number'?'':
+        sc.total>scPrev?' <span class="newRec">▲ better (was '+faNum(scPrev)+') ✦</span>':
+        sc.total<scPrev?' <span class="sub2">▼ worse (was '+faNum(scPrev)+')</span>':' (unchanged)')+
+      '<br><span class="sub2">base '+sc.base+' · speed +'+sc.speed+' (par '+sc.par+'s)'+(sc.flawless?' · flawless +'+sc.flawless:'')+(sc.pen?' · deaths -'+sc.pen:'')+'</span>'+
       (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
     document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
       ?'End of the free levels! If you liked it, this was only 10 of 30 levels of the full version.'

@@ -17,19 +17,33 @@
   #stage{position:relative;overflow:hidden;border-radius:8px;}
   canvas{display:block;width:100%;height:100%;background:var(--bg);}
 
-  /* ---------- HUD ---------- */
+  /* ---------- HUD: one compact row, thin dividers between items ---------- */
   #hud{position:absolute;inset:0;pointer-events:none;font-size:1em;}
-  .hudBox{position:absolute;top:.6em;padding:.4em .85em;border-radius:.6em;
-    background:transparent;border:none;color:var(--dim);
-    font-size:.95em;letter-spacing:.02em;white-space:nowrap;
-    display:flex;align-items:center;gap:.45em;}
-  .hudBox svg{flex:none;display:block;}
-  #hudLevel{left:.6em;color:var(--fg);}
-  #hudTimer{right:.6em;color:var(--dim);}
-  #hudDeaths{left:50%;transform:translateX(-50%);color:var(--red);}
-  #hudDeaths small{color:var(--dim);font-size:.75em;margin-left:.15em;min-height:1.1em;}
-  #hudEchoes{top:3em;left:.6em;color:var(--dim);font-size:.85em;}
-  #hudScore{top:3em;right:.6em;color:var(--dim);font-size:.85em;}
+  #hudBar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;
+    justify-content:center;padding:.55em .5em;}
+  .hItem{display:flex;align-items:center;gap:.42em;padding:0 .8em;color:var(--dim);
+    font-size:.92em;letter-spacing:.02em;white-space:nowrap;}
+  .hItem+.hItem{border-left:1px solid rgba(255,255,255,.22);}
+  .hItem svg{flex:none;display:block;}
+  #hudLevel{color:var(--fg);}
+  #hudDeaths{color:var(--red);}
+  #hudScore{color:var(--fg);}
+  #hudScore span{font-weight:800;}
+  #hudRec{display:none;color:var(--fg);}
+  #hudRec.recOn{color:var(--red);}
+  /* narrow stages (phones): drop the level name and the REC label so the row stays one line */
+  #hud.narrow #hudLevel .lname{display:none;}
+  #hud.narrow #hudRec span{display:none;}
+  /* pause button — web and touch alike (Esc still works) */
+  #btnPause{position:absolute;top:.55em;right:.55em;width:2.3em;height:2.3em;
+    pointer-events:auto;display:flex;align-items:center;justify-content:center;
+    border-radius:50%;background:transparent;border:2px solid rgba(255,255,255,.5);
+    color:rgba(255,255,255,.8);cursor:pointer;user-select:none;-webkit-user-select:none;
+    touch-action:none;}
+  #btnPause svg{width:46%;height:46%;color:#fff;pointer-events:none;}
+  #btnPause:active{transform:scale(.93);background:rgba(255,255,255,.15);
+    border-color:rgba(255,255,255,.85);}
+  #hud.narrow #btnPause{top:2.75em;}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
@@ -98,6 +112,7 @@
   /* win stats */
   .stats{font-size:1.05em;line-height:2;color:#fff;margin:.7em 0;}
   .stats .v{color:#fff;font-weight:800;}
+  .stats .sub2{color:var(--dim);font-size:.8em;font-weight:400;}
   .newRec{color:#fff;font-weight:900;}
   .winTitle{font-size:2em;font-weight:900;color:#fff;}
   .winTitle svg{vertical-align:-.18em;margin-right:.12em;}
@@ -121,8 +136,6 @@
   #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;}
   #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;display:none;}
   #tRec.show{display:flex;}
-  #tPause{right:.6em;top:3em;width:2.2em;height:2.2em;}
-  #tPause svg{width:52%;height:52%;}
 </style>
 </head>
 <body>
@@ -130,30 +143,33 @@
  <div id="stage">
   <canvas id="cv" width="1280" height="720"></canvas>
   <div id="hud">
-    <div class="hudBox" id="hudLevel">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-5h4v5"/></svg>
-      <span>Level 1 — Hello</span>
+    <div id="hudBar">
+      <div class="hItem" id="hudLevel" title="Level">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-5h4v5"/></svg>
+        <span class="lnum">1</span><span class="lname">· Hello Shadows</span>
+      </div>
+      <div class="hItem" id="hudTimer" title="Time this run">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+        <span>0.00s</span>
+      </div>
+      <div class="hItem" id="hudDeaths" title="Deaths this level">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.8 1 4.5 3 4.5 6 0 1.2-.2 2-.7 3"/><path d="M8.7 4.5C8 5.6 7.5 6.9 7.5 8.5c0 1 .1 1.8.4 2.6"/><path d="M12 21c-4 0-7-2.5-7-5.5 0-1 .4-1.8 1-2.4"/><path d="M12 21c4 0 7-2.5 7-5.5 0-1-.4-1.8-1-2.4"/><path d="M10.5 13.5l-2 2M13.5 13.5l2 2M12 12.5v2"/><circle cx="12" cy="12.7" r="1"/><path d="M8 8c1-1.3 2.5-2 4-2s3 .7 4 2"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudEchoes" title="Shadows following you">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudScore" title="Total score — sum of your current level scores (better play raises it, worse play lowers it)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudRec" title="Shadow recording">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
+        <span>Record shadow (E)</span>
+      </div>
     </div>
-    <div class="hudBox" id="hudTimer">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
-      <span>0.00s</span>
-    </div>
-    <div class="hudBox" id="hudDeaths">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.8 1 4.5 3 4.5 6 0 1.2-.2 2-.7 3"/><path d="M8.7 4.5C8 5.6 7.5 6.9 7.5 8.5c0 1 .1 1.8.4 2.6"/><path d="M12 21c-4 0-7-2.5-7-5.5 0-1 .4-1.8 1-2.4"/><path d="M12 21c4 0 7-2.5 7-5.5 0-1-.4-1.8-1-2.4"/><path d="M10.5 13.5l-2 2M13.5 13.5l2 2M12 12.5v2"/><circle cx="12" cy="12.7" r="1"/><path d="M8 8c1-1.3 2.5-2 4-2s3 .7 4 2"/></svg>
-      <span>0</span><small></small>
-    </div>
-    <div class="hudBox" id="hudEchoes">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
-      <span>Shadows: 0</span>
-    </div>
-    <div class="hudBox" id="hudScore">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>
-      <span>Score: 0</span>
-    </div>
-    <div class="hudBox" id="hudRec" style="display:none;top:5em;left:.6em;color:var(--dim)">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
-      <span>Record shadow (E)</span>
-    </div>
+    <div id="btnPause" title="Pause (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></div>
   </div>
   <div id="msg"></div>
   <div id="flash"></div>
@@ -164,7 +180,6 @@
     <div class="tbtn" id="tRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
     <div class="tbtn" id="tJump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></div>
     <div class="tbtn" id="tRec"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/></svg></div>
-    <div class="tbtn" id="tPause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></svg></div>
   </div>
 
   <div class="panel show" id="titleScreen">
@@ -194,7 +209,7 @@
       <div class="legend">
         Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
         &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
-        Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span>
+        Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span> or the button at the top-right
         &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
         On mobile: touch buttons at the bottom • 10 free levels
       </div>

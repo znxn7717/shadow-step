@@ -1,10 +1,10 @@
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_10 =
 { name:'Final Trial', hint:'Everything at once: crushers, a saw, lasers — and your shadows only 3s behind. 3 gems. Good luck.',
   maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:3,
-  spawn:[70,641], exit:[1180,360],
+  par:35, spawn:[70,641], exit:[1180,360],
   p:[[0,660,1280,60],[300,540,160,18],[560,450,160,18],[860,470,140,18],[1080,380,200,18]],
   gem:[[350,500],[620,410],[1160,600]],
   sp:[[200,644,60]],

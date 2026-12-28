@@ -8,7 +8,7 @@ Reach the exit before your own history catches up.
 Structure: game source lives in `src/` (four parts) plus per-level
 components in `src/levels/`; `scripts/build.sh` concatenates everything into
 **one single HTML file**. The Android build is a thin WebView shell around
-that same file. No frameworks, no npm, no Gradle — the whole game is ~42 KB.
+that same file. No frameworks, no npm, no Gradle — the whole game is ~52 KB.
 
 This public repository contains the **free** part of the game only.
 
@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (22 cases, headless browser)
+# gameplay regression suite (35 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -86,7 +86,7 @@ future paid ones — can be added without touching the engine:
 
 ```
 src/levels/
-  level_1.js ... level_5.js   one file per level: name, platforms, hazards, texts
+  level_1.js ... level_10.js  one file per level: name, platforms, hazards, texts
   levels_manifest.js          LEVEL_PACKS: the "free" pack assembles LEVELS
 ```
 
@@ -97,7 +97,8 @@ live in a separate private repository and follow the same component
 contract.
 
 Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
-`lethalEcho`, `needGems`, `spawn`, `exit`, `p` (platform [x,y,w,h]), `sp`
+`lethalEcho`, `needGems`, `par` (target time in seconds), `spawn`, `exit`,
+`p` (platform [x,y,w,h]), `sp`
 (spike), `d` (door), `b` (floor button), `gem`, `txt` (sign text), plus the
 moving hazards `saw` ({x,y,range,v,vert?} — patrolling blade), `crush`
 ({x,y,w,range,v} — slamming block) and `laser` ({x,y,len,per,on,vert?} —
@@ -106,31 +107,49 @@ player and move on a fixed rhythm derived from level time.
 
 ## Scoring
 
-Winning a level scores `max(100, (1000 + level#*200) + timeBonus - deaths*100)`
-where `timeBonus = max(0, 500 - 10*seconds)`; the best score per level is
-kept in localStorage and the HUD (top right, under the timer) always shows
-the **running total across all cleared levels**.
+Score = `base + speed + flawless - penalty` (no floor — it can go
+**below zero**) where `base = 500 + 150*level#` (difficulty),
+`speed = 1200*par/(par + seconds)` against the level's target time `par`,
+`flawless = 500` for a deathless run, and `penalty = 120*deaths`. Fast,
+clean runs on hard levels pay the most; dying costs twice (the penalty plus
+the lost flawless bonus). Every clear **replaces** the level's standing —
+play better to raise it, play worse to lower it (even into the negatives) —
+and the HUD's one-row trophy icon always shows the **running total across
+all cleared levels**, so the total can drop too. The win panel prints the
+full breakdown (base, speed vs par, flawless, deaths) plus the change
+against the previous standing.
+
+## HUD, pause and screen edges
+
+All run info sits in **one compact row** at the top — level · time · deaths ·
+shadows · total score — with thin dividers, scaled to the window; on narrow
+phone stages the level name and the REC label hide so the row never wraps.
+The pause button lives at the top-right corner **on web and touch alike**,
+and `Esc` still toggles pause. The left and right screen edges are solid
+walls: the player can never leave the screen sideways — nothing happens
+there, no wrap, no death — while falling through the bottom of a level
+remains lethal (the void).
 
 ## The ten free levels
 
-| # | Level | Mechanic |
-|---|---|---|
-| 1 | Hello Shadows | walk, jump; safe shadow recording intro |
-| 2 | First Shadow | periodic lethal shadows, 6s behind — keep moving |
-| 3 | No Standing | 5s delay + spikes; short hop by releasing Space early |
-| 4 | Team Up | record a shadow with E to hold the door — shadows are friendly here |
-| 5 | Treasure Box | prototype finale: 4s delay, 3 gems gate the exit |
-| 6 | Rolling Shadow | first **saw**: patrol blade on the floor, two routes past it |
-| 7 | Crusher Hall | three **crushers** with different rhythms + spikes between |
-| 8 | Laser Gap | first **lasers**: blinking beams gate crossings; 2 gems |
-| 9 | Gauntlet | saws + laser together, 4s lethal echoes, platform climb |
-| 10 | Final Trial | everything combined, 3s echo delay, 3 gems — hardest |
+| # | Level | Par | Mechanic |
+|---|---|---|---|
+| 1 | Hello Shadows | 15s | walk, jump; safe shadow recording intro |
+| 2 | First Shadow | 20s | periodic lethal shadows, 6s behind — keep moving |
+| 3 | No Standing | 20s | 5s delay + spikes; short hop by releasing Space early |
+| 4 | Team Up | 25s | record a shadow with E to hold the door — shadows are friendly here |
+| 5 | Treasure Box | 30s | prototype finale: 4s delay, 3 gems gate the exit |
+| 6 | Rolling Shadow | 20s | first **saw**: patrol blade on the floor, two routes past it |
+| 7 | Crusher Hall | 25s | three **crushers** with different rhythms + spikes between |
+| 8 | Laser Gap | 25s | first **lasers**: blinking beams gate crossings; 2 gems |
+| 9 | Gauntlet | 30s | saws + laser together, 4s lethal echoes, platform climb |
+| 10 | Final Trial | 35s | everything combined, 3s echo delay, 3 gems — hardest |
 
 Difficulty ramps with the level number: later levels combine more hazards,
-shorter lethal-echo intervals and gem requirements. The old best-run
-"ghost" (a dashed figure that froze in place once you passed your best
-time) was removed — it looked like a stuck shadow; lag echoes alone carry
-the race-your-past mechanic.
+shorter lethal-echo intervals, gem requirements and tighter par times. The
+old best-run "ghost" (a dashed figure that froze in place once you passed
+your best time) was removed — it looked like a stuck shadow; lag echoes
+alone carry the race-your-past mechanic.
 
 ## Repository layout
 
@@ -145,7 +164,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    15-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    35-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

@@ -17,19 +17,33 @@
   #stage{position:relative;overflow:hidden;border-radius:8px;}
   canvas{display:block;width:100%;height:100%;background:var(--bg);}
 
-  /* ---------- HUD ---------- */
+  /* ---------- HUD: one compact row, thin dividers between items ---------- */
   #hud{position:absolute;inset:0;pointer-events:none;font-size:1em;}
-  .hudBox{position:absolute;top:.6em;padding:.4em .85em;border-radius:.6em;
-    background:transparent;border:none;color:var(--dim);
-    font-size:.95em;letter-spacing:.02em;white-space:nowrap;
-    display:flex;align-items:center;gap:.45em;}
-  .hudBox svg{flex:none;display:block;}
-  #hudLevel{left:.6em;color:var(--fg);}
-  #hudTimer{right:.6em;color:var(--dim);}
-  #hudDeaths{left:50%;transform:translateX(-50%);color:var(--red);}
-  #hudDeaths small{color:var(--dim);font-size:.75em;margin-left:.15em;min-height:1.1em;}
-  #hudEchoes{top:3em;left:.6em;color:var(--dim);font-size:.85em;}
-  #hudScore{top:3em;right:.6em;color:var(--dim);font-size:.85em;}
+  #hudBar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;
+    justify-content:center;padding:.55em .5em;}
+  .hItem{display:flex;align-items:center;gap:.42em;padding:0 .8em;color:var(--dim);
+    font-size:.92em;letter-spacing:.02em;white-space:nowrap;}
+  .hItem+.hItem{border-left:1px solid rgba(255,255,255,.22);}
+  .hItem svg{flex:none;display:block;}
+  #hudLevel{color:var(--fg);}
+  #hudDeaths{color:var(--red);}
+  #hudScore{color:var(--fg);}
+  #hudScore span{font-weight:800;}
+  #hudRec{display:none;color:var(--fg);}
+  #hudRec.recOn{color:var(--red);}
+  /* narrow stages (phones): drop the level name and the REC label so the row stays one line */
+  #hud.narrow #hudLevel .lname{display:none;}
+  #hud.narrow #hudRec span{display:none;}
+  /* pause button — web and touch alike (Esc still works) */
+  #btnPause{position:absolute;top:.55em;right:.55em;width:2.3em;height:2.3em;
+    pointer-events:auto;display:flex;align-items:center;justify-content:center;
+    border-radius:50%;background:transparent;border:2px solid rgba(255,255,255,.5);
+    color:rgba(255,255,255,.8);cursor:pointer;user-select:none;-webkit-user-select:none;
+    touch-action:none;}
+  #btnPause svg{width:46%;height:46%;color:#fff;pointer-events:none;}
+  #btnPause:active{transform:scale(.93);background:rgba(255,255,255,.15);
+    border-color:rgba(255,255,255,.85);}
+  #hud.narrow #btnPause{top:2.75em;}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
@@ -98,6 +112,7 @@
   /* win stats */
   .stats{font-size:1.05em;line-height:2;color:#fff;margin:.7em 0;}
   .stats .v{color:#fff;font-weight:800;}
+  .stats .sub2{color:var(--dim);font-size:.8em;font-weight:400;}
   .newRec{color:#fff;font-weight:900;}
   .winTitle{font-size:2em;font-weight:900;color:#fff;}
   .winTitle svg{vertical-align:-.18em;margin-right:.12em;}
@@ -121,8 +136,6 @@
   #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;}
   #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;display:none;}
   #tRec.show{display:flex;}
-  #tPause{right:.6em;top:3em;width:2.2em;height:2.2em;}
-  #tPause svg{width:52%;height:52%;}
 </style>
 </head>
 <body>
@@ -130,30 +143,33 @@
  <div id="stage">
   <canvas id="cv" width="1280" height="720"></canvas>
   <div id="hud">
-    <div class="hudBox" id="hudLevel">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-5h4v5"/></svg>
-      <span>Level 1 — Hello</span>
+    <div id="hudBar">
+      <div class="hItem" id="hudLevel" title="Level">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V9l6-5 6 5v11"/><path d="M10 20v-5h4v5"/></svg>
+        <span class="lnum">1</span><span class="lname">· Hello Shadows</span>
+      </div>
+      <div class="hItem" id="hudTimer" title="Time this run">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
+        <span>0.00s</span>
+      </div>
+      <div class="hItem" id="hudDeaths" title="Deaths this level">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.8 1 4.5 3 4.5 6 0 1.2-.2 2-.7 3"/><path d="M8.7 4.5C8 5.6 7.5 6.9 7.5 8.5c0 1 .1 1.8.4 2.6"/><path d="M12 21c-4 0-7-2.5-7-5.5 0-1 .4-1.8 1-2.4"/><path d="M12 21c4 0 7-2.5 7-5.5 0-1-.4-1.8-1-2.4"/><path d="M10.5 13.5l-2 2M13.5 13.5l2 2M12 12.5v2"/><circle cx="12" cy="12.7" r="1"/><path d="M8 8c1-1.3 2.5-2 4-2s3 .7 4 2"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudEchoes" title="Shadows following you">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudScore" title="Total score — sum of your current level scores (better play raises it, worse play lowers it)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>
+        <span>0</span>
+      </div>
+      <div class="hItem" id="hudRec" title="Shadow recording">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
+        <span>Record shadow (E)</span>
+      </div>
     </div>
-    <div class="hudBox" id="hudTimer">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
-      <span>0.00s</span>
-    </div>
-    <div class="hudBox" id="hudDeaths">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.8 1 4.5 3 4.5 6 0 1.2-.2 2-.7 3"/><path d="M8.7 4.5C8 5.6 7.5 6.9 7.5 8.5c0 1 .1 1.8.4 2.6"/><path d="M12 21c-4 0-7-2.5-7-5.5 0-1 .4-1.8 1-2.4"/><path d="M12 21c4 0 7-2.5 7-5.5 0-1-.4-1.8-1-2.4"/><path d="M10.5 13.5l-2 2M13.5 13.5l2 2M12 12.5v2"/><circle cx="12" cy="12.7" r="1"/><path d="M8 8c1-1.3 2.5-2 4-2s3 .7 4 2"/></svg>
-      <span>0</span><small></small>
-    </div>
-    <div class="hudBox" id="hudEchoes">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" opacity=".55"/><circle cx="12" cy="12" r="7" opacity=".3"/></svg>
-      <span>Shadows: 0</span>
-    </div>
-    <div class="hudBox" id="hudScore">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>
-      <span>Score: 0</span>
-    </div>
-    <div class="hudBox" id="hudRec" style="display:none;top:5em;left:.6em;color:var(--dim)">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
-      <span>Record shadow (E)</span>
-    </div>
+    <div id="btnPause" title="Pause (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></div>
   </div>
   <div id="msg"></div>
   <div id="flash"></div>
@@ -164,7 +180,6 @@
     <div class="tbtn" id="tRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
     <div class="tbtn" id="tJump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></div>
     <div class="tbtn" id="tRec"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/></svg></div>
-    <div class="tbtn" id="tPause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></svg></div>
   </div>
 
   <div class="panel show" id="titleScreen">
@@ -194,7 +209,7 @@
       <div class="legend">
         Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
         &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
-        Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span>
+        Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span> or the button at the top-right
         &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
         On mobile: touch buttons at the bottom • 10 free levels
       </div>
@@ -294,7 +309,10 @@ bindT('tLeft',v=>keys.left=v); bindT('tRight',v=>keys.right=v);
 bindT('tJump',v=>{keys.jump=v; if(v){jumpPressed=true;anyKeyStart=true;} else if(P&&P.vy<0)P.vy*=.45;});
 document.getElementById('tRec').addEventListener('touchstart',e=>{e.preventDefault();recPressed=true;},{passive:false});
 document.getElementById('tRec').addEventListener('mousedown',e=>{e.preventDefault();recPressed=true;});
-document.getElementById('tPause').addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():resume();},{passive:false});
+// pause button: visible on web and touch alike (Esc still toggles too)
+const btnPause=document.getElementById('btnPause');
+btnPause.addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():(G.state==='pause'&&resume());},{passive:false});
+btnPause.addEventListener('click',()=>{G.state==='play'?pause():(G.state==='pause'&&resume());});
 if('ontouchstart' in window || navigator.maxTouchPoints>0) touchUI.classList.add('on');
 
 /* ---------- quips ---------- */
@@ -320,21 +338,21 @@ const QUIP=k=>k[Math.floor(Math.random()*k.length)];
 /* levels: per-level components, loaded via manifest */
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_1 =
 { name:'Hello Shadows', hint:'Reach the exit — controls: arrows + Space',
   maxEcho:1, echoEvery:0, freeRec:true, lethalEcho:false, needGems:0,
-  spawn:[60,641], exit:[1180,610],
+  par:15, spawn:[60,641], exit:[1180,610],
   p:[[0,660,1280,60],[300,545,200,24],[640,455,200,24],[950,545,200,24]],
   txt:[[180,600,'E = record a shadow (safe here, try it!)'],[640,400,'Your recorded shadow replays your path']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_10 =
 { name:'Final Trial', hint:'Everything at once: crushers, a saw, lasers — and your shadows only 3s behind. 3 gems. Good luck.',
   maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:3,
-  spawn:[70,641], exit:[1180,360],
+  par:35, spawn:[70,641], exit:[1180,360],
   p:[[0,660,1280,60],[300,540,160,18],[560,450,160,18],[860,470,140,18],[1080,380,200,18]],
   gem:[[350,500],[620,410],[1160,600]],
   sp:[[200,644,60]],
@@ -345,44 +363,44 @@ const level_10 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_2 =
 { name:'First Shadow', hint:'Shadows retrace your path 6s behind you — and they are lethal! No standing still.',
   maxEcho:3, echoEvery:6, freeRec:false, lethalEcho:true, needGems:0,
-  spawn:[70,641], exit:[1200,360],
+  par:20, spawn:[70,641], exit:[1200,360],
   p:[[0,660,1280,60],[420,560,180,24],[720,470,180,24],[980,400,300,24]],
   sp:[[380,644,60],[660,644,60]],
   txt:[[140,590,'Jump over your own shadow to pass it!']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_3 =
 { name:'No Standing', hint:'5-second delay. Shadows copy everything you do. Keep moving! (release Space early = short hop)',
   maxEcho:3, echoEvery:5, freeRec:false, lethalEcho:true, needGems:0,
-  spawn:[70,641], exit:[1210,610],
+  par:20, spawn:[70,641], exit:[1210,610],
   p:[[0,660,340,60],[460,660,280,60],[880,660,400,60],[560,500,120,18]],
   sp:[[120,644,90]],
   txt:[[190,590,'Spikes = instant death'],[600,590,'Short hop: release Space early']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_4 =
 { name:'Team Up', hint:'Press E, stand on the button, press E again — your shadow holds the door for you! (shadows are friendly here)',
   maxEcho:2, echoEvery:0, freeRec:true, lethalEcho:false, needGems:0,
-  spawn:[80,641], exit:[1180,610],
+  par:25, spawn:[80,641], exit:[1180,610],
   p:[[0,660,1280,60],[420,545,150,18],[700,530,160,18]],
   b:[[180,648,1]], d:[[520,380,60,280,1]],
   txt:[[300,590,'1) Press E, walk to the button and stand'],[730,480,'2) Press E again — your shadow holds it, go!']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
 const level_5 =
 { name:'Treasure Box', hint:'Prototype finale: 4-second delay, collect 3 gems. Your old friend is waiting...',
   maxEcho:3, echoEvery:4, freeRec:false, lethalEcho:true, needGems:3,
-  spawn:[640,641], exit:[260,490],
+  par:30, spawn:[640,641], exit:[260,490],
   p:[[0,660,1280,60],[200,540,180,24],[900,540,180,24],[500,440,280,24]],
   gem:[[940,490],[340,490],[525,390]],
   sp:[[420,644,120],[780,644,100],[560,424,160]],
@@ -390,11 +408,11 @@ const level_5 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_6 =
 { name:'Rolling Shadow', hint:'A saw patrols the floor — jump it, or take the high road. Your shadows are lethal again.',
   maxEcho:2, echoEvery:7, freeRec:false, lethalEcho:true, needGems:0,
-  spawn:[70,641], exit:[1200,610],
+  par:20, spawn:[70,641], exit:[1200,610],
   p:[[0,660,1280,60],[300,545,160,18],[680,545,180,18]],
   sp:[[200,644,60],[940,644,60]],
   saw:[{x:480,y:644,range:260,v:170}],
@@ -402,11 +420,11 @@ const level_6 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_7 =
 { name:'Crusher Hall', hint:'Crushers slam down on a rhythm. Watch, wait, then sprint — and mind your shadows.',
   maxEcho:2, echoEvery:6, freeRec:false, lethalEcho:true, needGems:0,
-  spawn:[70,641], exit:[1210,610],
+  par:25, spawn:[70,641], exit:[1210,610],
   p:[[0,660,1280,60]],
   sp:[[540,644,60]],
   crush:[{x:280,y:90,w:90,range:520,v:230},{x:620,y:90,w:90,range:520,v:170},{x:960,y:90,w:90,range:520,v:290}],
@@ -414,11 +432,11 @@ const level_7 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_8 =
 { name:'Laser Gap', hint:'Lasers blink on a timer. Cross while they are dark — and collect 2 gems to unlock the exit.',
   maxEcho:3, echoEvery:5, freeRec:false, lethalEcho:true, needGems:2,
-  spawn:[70,641], exit:[1210,360],
+  par:25, spawn:[70,641], exit:[1210,360],
   p:[[0,660,1280,60],[380,540,160,18],[740,460,160,18],[1020,380,160,18]],
   gem:[[450,500],[810,420]],
   sp:[[300,644,60]],
@@ -427,11 +445,11 @@ const level_8 =
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
+ par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser.  See levels_manifest.js. */
 const level_9 =
 { name:'Gauntlet', hint:'Saws and lasers together, echoes 4s behind. No calm stretch — plan the whole route.',
   maxEcho:3, echoEvery:4, freeRec:false, lethalEcho:true, needGems:0,
-  spawn:[70,641], exit:[1180,360],
+  par:30, spawn:[70,641], exit:[1180,360],
   p:[[0,660,1280,60],[520,540,200,18],[760,470,140,18],[1000,400,180,18]],
   sp:[[180,644,60],[1120,644,60]],
   saw:[{x:280,y:644,range:220,v:220},{x:540,y:524,range:160,v:150}],
@@ -471,9 +489,15 @@ function lsSet(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e)
 G.bestRuns=lsGet('best',{}); G.scores=lsGet('score',{}); sndOn=lsGet('snd',true);
 
 /* ---------- scoring ---------- */
-// level score: harder level = bigger base; faster + fewer deaths = more points
+// smart score: difficulty base + speed vs par + flawless bonus - death penalty.
+// No floor: a bad enough run scores below zero (and drags the total down).
 function levelScore(lv,t,deaths){
-  return Math.max(100,(1000+lv*200)+Math.max(0,Math.round(500-t*10))-deaths*100);
+  const par=LEVELS[lv].par||25;
+  const base=500+lv*150;                                // harder level = bigger base
+  const speed=Math.max(0,Math.round(1200*par/(par+t))); // t=par -> 600, faster = more
+  const flawless=deaths===0?500:0;                      // never died = bonus
+  const pen=deaths*120;                                 // every death costs
+  return {base,speed,flawless,pen,par,total:base+speed+flawless-pen};
 }
 function totalScore(){let s=0;for(const k in G.scores)s+=G.scores[k];return s;}
 
@@ -546,6 +570,9 @@ function moveAndCollide(){
     else if(P.vy<0)P.y=w[1]+w[3]+19;
     P.vy=0;box={x:P.x-13,y:P.y-19,w:26,h:38};
   }}
+  // left and right screen edges are solid walls: the player can never leave
+  // the screen sideways — nothing happens there (no wrap, no death)
+  if(P.x<13)P.x=13; else if(P.x>W-13)P.x=W-13;
   if(P.y>H+120){die('fell into the void');return;}
   if(spikeHit(P.x,P.y))die('spikes');
   // if a closing door overlaps the player, push them out horizontally (no cheese, no stuck)
@@ -682,10 +709,10 @@ function win(){
   const t=G.t, prev=G.bestRuns[G.lv], rec=!(prev>=0)||t<prev;
   if(rec)G.bestRuns[G.lv]=t;
   lsSet('best',G.bestRuns);
-  // score: best per level is kept; HUD shows the running total
-  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv]||0;
-  const scRec=sc>scPrev;
-  if(scRec)G.scores[G.lv]=sc;
+  // score: every clear REPLACES the level's standing — play better to raise
+  // it, play worse to lower it (even below zero); the total follows along
+  const sc=levelScore(G.lv,t,G.deaths), scPrev=G.scores[G.lv];
+  G.scores[G.lv]=sc.total;
   lsSet('score',G.scores);
   const done=lsGet('done',{});done[G.lv]=true;lsSet('done',done);
   showBig('LEVEL CLEAR!',QUIP(QUIPS_WIN));
@@ -694,7 +721,11 @@ function win(){
     document.getElementById('winStats').innerHTML=
       'Time: <span class="v">'+fmtTime(t)+'</span>'+(rec?' <span class="newRec">NEW RECORD! ✦</span>':((typeof prev==='number')?' (best: '+fmtTime(prev)+')':''))+
       '<br>Deaths: <span class="v">'+faNum(G.deaths)+'</span>'+
-      '<br>Score: <span class="v">'+faNum(sc)+'</span>'+(scRec?'':' (best: '+faNum(scPrev)+')')+
+      '<br>Score: <span class="v">'+faNum(sc.total)+'</span>'+
+      (typeof scPrev!=='number'?'':
+        sc.total>scPrev?' <span class="newRec">▲ better (was '+faNum(scPrev)+') ✦</span>':
+        sc.total<scPrev?' <span class="sub2">▼ worse (was '+faNum(scPrev)+')</span>':' (unchanged)')+
+      '<br><span class="sub2">base '+sc.base+' · speed +'+sc.speed+' (par '+sc.par+'s)'+(sc.flawless?' · flawless +'+sc.flawless:'')+(sc.pen?' · deaths -'+sc.pen:'')+'</span>'+
       (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
     document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
       ?'End of the free levels! If you liked it, this was only 10 of 30 levels of the full version.'
@@ -864,16 +895,16 @@ function drawReadyIntro(){
 /* ---------- HUD / panels ---------- */
 function updateHUD(){
   const lvl=LEVELS[G.lv];
-  document.querySelector('#hudLevel span').textContent='Level '+faNum(G.lv+1)+': '+lvl.name;
+  document.querySelector('#hudLevel .lnum').textContent=faNum(G.lv+1);
+  document.querySelector('#hudLevel .lname').textContent='· '+lvl.name;
   document.querySelector('#hudDeaths span').textContent=faNum(G.deaths);
-  document.querySelector('#hudDeaths small').textContent=lvl.echoEvery?faNum(lvl.echoEvery)+'s shadow delay':(lvl.freeRec?'free recording (E)':'');
-  document.querySelector('#hudEchoes span').textContent='Shadows: '+faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
-  document.querySelector('#hudScore span').textContent='Score: '+faNum(totalScore());
+  document.querySelector('#hudEchoes span').textContent=faNum(lvl.echoEvery?Math.min(lvl.maxEcho,Math.floor(G.runTick/(lvl.echoEvery*60))):G.manual.length);
+  document.querySelector('#hudScore span').textContent=faNum(totalScore());
   const rec=document.getElementById('hudRec');
-  if(recStart>=0){rec.style.display='flex';document.querySelector('#hudRec span').textContent='RECORDING... (E to finish)';}
-  else if(LEVELS[G.lv].freeRec){rec.style.display='flex';document.querySelector('#hudRec span').textContent='Record shadow (E)';}
-  else rec.style.display='none';
-  document.getElementById('tRec').classList.toggle('show',!!LEVELS[G.lv].freeRec);
+  if(recStart>=0){rec.style.display='flex';rec.classList.add('recOn');rec.querySelector('span').textContent='REC';}
+  else if(lvl.freeRec){rec.style.display='flex';rec.classList.remove('recOn');rec.querySelector('span').textContent='Record shadow (E)';}
+  else{rec.style.display='none';rec.classList.remove('recOn');}
+  document.getElementById('tRec').classList.toggle('show',!!lvl.freeRec);
 }
 function updateTimer(){
   document.querySelector('#hudTimer span').textContent=fmtTime(G.t);
@@ -996,6 +1027,10 @@ function fit(){
   const s=Math.min(innerWidth/W,innerHeight/H);
   const st=document.getElementById('stage');
   st.style.width=(W*s)+'px';st.style.height=(H*s)+'px';
+  // one-row HUD + pause scale with the stage so they fit every screen
+  const hud=document.getElementById('hud');
+  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*s)))+'px';
+  hud.classList.toggle('narrow',W*s<760);
 }
 addEventListener('resize',fit);fit();
 

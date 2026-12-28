@@ -80,5 +80,37 @@
     const shown=parseInt(hud.replace(/\D/g,''),10);
     return s[0]!==undefined&&s[0]>=100&&shown===totalScore()&&shown>=s[0];});
 
+  // --- screen edges are solid walls: no wrap, no death — but the void below still kills ---
+  T('edge-block-left',()=>{startLevel(0);P.x=-40;P.vx=-300;playerTick();
+    return P.alive&&G.deaths===0&&P.x>=13-0.01;});
+  T('edge-block-right',()=>{P.x=W+40;P.vx=300;playerTick();
+    return P.alive&&P.x<=W-13+0.01;});
+  T('edge-block-left-walk',()=>{startLevel(0);keys.left=true;wait(.6);keys.left=false;
+    return P.alive&&Math.abs(P.x-13)<0.5;});
+  T('fall-void-kills',()=>{startLevel(2);P.y=H+200;playerTick();
+    return !P.alive&&G.deaths===1;});
+  T('edge-block-recorded',()=>{startLevel(1);P.x=-40;P.vx=-300;playerTick();
+    return G.run[G.run.length-3]===P.x&&P.x>=13;});
+
+  // --- pause button (web + touch) and Esc still toggle pause ---
+  T('pause-btn-pauses',()=>{startLevel(0);document.getElementById('btnPause').dispatchEvent(new Event('click'));return G.state==='pause';});
+  T('pause-btn-resumes',()=>{document.getElementById('btnPause').dispatchEvent(new Event('click'));return G.state==='play';});
+  T('esc-still-pauses',()=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));return G.state==='pause';});
+
+  // --- HUD is one compact row ---
+  T('hud-one-row',()=>{const els=[...document.querySelectorAll('#hudBar .hItem')].filter(e=>e.offsetParent);
+    const tops=els.map(e=>e.getBoundingClientRect().top);
+    return els.length>=5&&tops.length===els.length&&(Math.max(...tops)-Math.min(...tops))<3;});
+
+  // --- smart scoring: time, deaths and difficulty matter; every clear replaces the standing ---
+  T('score-penalizes-deaths',()=>levelScore(0,10,0).total>levelScore(0,10,3).total);
+  T('score-rewards-speed',()=>levelScore(0,5,0).total>levelScore(0,40,0).total);
+  T('score-replaces-both-ways',()=>{const lv=9;G.scores[lv]=2000;lsSet('score',G.scores);
+    startLevel(lv);G.t=60;G.deaths=9;win();const worse=G.scores[lv];
+    startLevel(lv);G.t=25;G.deaths=0;win();const better=G.scores[lv];
+    return worse===levelScore(lv,60,9).total&&worse<2000&&better===levelScore(lv,25,0).total&&better>worse;});
+  T('score-can-go-negative',()=>{startLevel(0);G.t=90;G.deaths=8;win();
+    return G.scores[0]===levelScore(0,90,8).total&&G.scores[0]<0;});
+
   return R.join('\n');
 })()
