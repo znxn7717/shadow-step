@@ -152,8 +152,9 @@ bars and no distortion. A window wider than 16:9 gets extra floor width on
 both sides (platforms touching the designed edge stretch to the screen
 edge), a taller one gets extra sky above the level; the canvas renders at the
 device resolution (up to 2× DPR). The menus scale with the window — 16 px up
-to 1280×720, larger on bigger screens — and the title card never shows a
-scrollbar; on short landscape phones it switches to two columns.
+to 1280×720, larger on bigger screens — and the title card is always a
+single column; when a screen is too short for it, the card scrolls inside
+without a visible scrollbar.
 
 All run info sits in **one compact row** at the top — level · time · deaths ·
 shadows · total score — with thin dividers, scaled to the window; on narrow

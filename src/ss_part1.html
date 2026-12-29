@@ -75,13 +75,6 @@
     text-align:center;color:#fff;}
   .card::-webkit-scrollbar{display:none}
   #titleScreen .card{width:min(92%,42em);} /* wide enough to keep the key legend on its lines */
-  /* short wide windows (landscape phones): title in two independent columns — the logo,
-     tagline and PLAY on the left, series card, key legend and buttons on the right */
-  #stage.short #titleScreen .card{display:grid;grid-template-columns:max-content minmax(0,1fr);
-    column-gap:2.5em;align-items:center;justify-items:center;width:auto;max-width:96%;padding:1em 2em;}
-  #stage.short #titleScreen .card>:not(.titleInfo){grid-column:1;}
-  #stage.short #titleScreen .titleInfo{grid-column:2;grid-row:1/span 5;}
-  #stage.short #titleScreen .logoMark svg{width:56px;height:56px;}
   .logo{font-size:3em;font-weight:900;letter-spacing:.06em;line-height:1.05;
     color:var(--fg);}
   .logoMark{margin-bottom:.15em;}
@@ -235,10 +228,9 @@
         <div id="packGrid"></div>
         <div class="legend">
           Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
-          &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
-          Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span> or the button at the top-right
+          &nbsp;•&nbsp; Jump: <span class="kbd">Space</span><br>
+          Record shadow: <span class="kbd">E</span> &nbsp;•&nbsp; Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span>
           &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
-          On mobile: touch buttons at the bottom • 20 free levels
         </div>
         <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
         <button class="btnTiny" id="btnExitTitle">EXIT</button>

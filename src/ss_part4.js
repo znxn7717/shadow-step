@@ -382,10 +382,8 @@ function fit(){
   const hud=document.getElementById('hud');
   hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*K)))+'px';
   hud.classList.toggle('narrow',vw<760);
-  const short=vh<520&&vw>=640; // two-column title (see CSS) needs far less height
-  document.getElementById('stage').classList.toggle('short',short);
   document.documentElement.style.setProperty('--menu',
-    clamp(12,Math.min(16*Math.max(1,K),vh/(short?30:42),vw/27),22)+'px');
+    clamp(12,Math.min(16*Math.max(1,K),vh/42,vw/27),22)+'px');
 }
 addEventListener('resize',fit);fit();
 
