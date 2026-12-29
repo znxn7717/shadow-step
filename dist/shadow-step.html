@@ -12,9 +12,9 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:#000;overflow:hidden;
     font-family:"Segoe UI",Roboto,Arial,sans-serif;}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:#000;}
-  #stage{position:relative;overflow:hidden;border-radius:8px;}
+  #wrap{position:fixed;inset:0;background:#000;}
+  /* the stage is the whole window; fit() maps the level grid onto it (no bars) */
+  #stage{position:fixed;inset:0;overflow:hidden;}
   canvas{display:block;width:100%;height:100%;background:var(--bg);}
 
   /* ---------- HUD: one compact row, thin dividers between items ---------- */
@@ -65,13 +65,23 @@
     max-width:92%;text-align:center;pointer-events:none;}
   #hint.show{opacity:1;}
 
-  /* ---------- Panels ---------- */
+  /* ---------- Panels (font scales with the window: --menu, set by fit()) ---------- */
   .panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-    background:#000;z-index:10;}
+    background:#000;z-index:10;font-size:var(--menu,16px);}
   .panel.show{display:flex;}
   .card{background:transparent;border:none;
     border-radius:1em;padding:1.6em 2em;max-width:92%;max-height:92%;overflow-y:auto;
+    scrollbar-width:none; /* tiny screens may still scroll inside — never with a visible bar */
     text-align:center;color:#fff;}
+  .card::-webkit-scrollbar{display:none}
+  #titleScreen .card{width:min(92%,42em);} /* wide enough to keep the key legend on its lines */
+  /* short wide windows (landscape phones): title in two independent columns — the logo,
+     tagline and PLAY on the left, series card, key legend and buttons on the right */
+  #stage.short #titleScreen .card{display:grid;grid-template-columns:max-content minmax(0,1fr);
+    column-gap:2.5em;align-items:center;justify-items:center;width:auto;max-width:96%;padding:1em 2em;}
+  #stage.short #titleScreen .card>:not(.titleInfo){grid-column:1;}
+  #stage.short #titleScreen .titleInfo{grid-column:2;grid-row:1/span 5;}
+  #stage.short #titleScreen .logoMark svg{width:56px;height:56px;}
   .logo{font-size:3em;font-weight:900;letter-spacing:.06em;line-height:1.05;
     color:var(--fg);}
   .logoMark{margin-bottom:.15em;}
@@ -221,16 +231,18 @@
       <div class="tagline">Your past moves come back as <b>shadows</b>.<br>
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
-      <div id="packGrid"></div>
-      <div class="legend">
-        Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
-        &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
-        Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span> or the button at the top-right
-        &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
-        On mobile: touch buttons at the bottom • 10 free levels
+      <div class="titleInfo">
+        <div id="packGrid"></div>
+        <div class="legend">
+          Move: <span class="kbd">←</span><span class="kbd">→</span> or <span class="kbd">A</span><span class="kbd">D</span>
+          &nbsp;•&nbsp; Jump: <span class="kbd">Space</span> &nbsp;•&nbsp; Record shadow: <span class="kbd">E</span><br>
+          Restart: <span class="kbd">R</span> &nbsp;•&nbsp; Pause: <span class="kbd">Esc</span> or the button at the top-right
+          &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
+          On mobile: touch buttons at the bottom • 10 free levels
+        </div>
+        <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
+        <button class="btnTiny" id="btnExitTitle">EXIT</button>
       </div>
-      <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
-      <button class="btnTiny" id="btnExitTitle">EXIT</button>
     </div>
   </div>
 
@@ -274,7 +286,8 @@
 "use strict";
 /* ================= SHADOW STEP — engine core ================= */
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-const W=1280,H=720; // fixed internal resolution, scaled by CSS
+const W=1280,H=720; // designed level grid (units); fit() maps it onto the window
+let EXT=0; // extra units per side on windows wider than 16:9 (set by fit())
 const TICK=1/60, TAU=Math.PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 function faNum(s){return String(s);} // English build: identity (kept for compat)
@@ -572,10 +585,14 @@ function playerTick(){
 }
 
 function solids(){
-  const lvl=LEVELS[G.lv];
-  let list=lvl.p.slice();
+  const lvl=LEVELS[G.lv], list=lvl.p.map(platRect);
   if(lvl.d&&doorOpenT<0.95)for(const d of lvl.d)list.push([d[0],d[1],d[2],d[3]]);
   return list;
+}
+/* a platform touching the designed 1280 edge stretches to the screen edge on wide windows */
+function platRect(p){
+  const l=p[0]===0?EXT:0, r=p[0]+p[2]===W?EXT:0;
+  return [p[0]-l,p[1],p[2]+l+r,p[3]];
 }
 function rectsHit(a,b){
   const bx=Array.isArray(b)?b[0]:b.x, by=Array.isArray(b)?b[1]:b.y,
@@ -600,7 +617,8 @@ function moveAndCollide(){
   }}
   // left and right screen edges are solid walls: the player can never leave
   // the screen sideways — nothing happens there (no wrap, no death)
-  if(P.x<13)P.x=13; else if(P.x>W-13)P.x=W-13;
+  const L=13-EXT, R=W+EXT-13;
+  if(P.x<L)P.x=L; else if(P.x>R)P.x=R;
   if(P.y>H+120){die('fell into the void');return;}
   if(spikeHit(P.x,P.y))die('spikes');
   // if a closing door overlaps the player, push them out horizontally (no cheese, no stuck)
@@ -765,12 +783,13 @@ function win(){
 
 /* ================= RENDER ================= */
 function drawBG(){
-  // plain solid backdrop
-  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  // plain solid backdrop over the whole canvas (device pixels, ignores the shake offset)
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
 }
 function drawPlatform(p){
   ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;
-  roundRect(p[0],p[1],p[2],p[3],6);ctx.fill();ctx.stroke();
+  const r=platRect(p);roundRect(r[0],r[1],r[2],r[3],6);ctx.fill();ctx.stroke();
 }
 function roundRect(x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
@@ -911,7 +930,7 @@ function drawReadyIntro(){
   if(G.t>1.6)return;
   const a=clamp(1.4-G.t,0,1);
   ctx.save();ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -1015,19 +1034,26 @@ function buildGrid(si){
 }
 
 /* ---------- main loop ---------- */
-let last=0;
-function frame(ts){
-  requestAnimationFrame(frame);
+/* Fixed 60 Hz simulation: real time is accumulated and drained in TICK steps, so the
+   level clock, physics, hazards and recordings stay in lock-step at real speed on any
+   refresh rate (30..240 Hz) and across frame hiccups. */
+let last=0, acc=0;
+function frame(ts){requestAnimationFrame(frame);simulate(ts);}
+function simulate(ts){
   const dt=Math.min(.05,(ts-last)/1000);last=ts;
-  if(G.state==='play'){
-    G.t+=dt;
-    playerTick(); echoControlTick(); contactTick();
+  if(G.state!=='play'){acc=0;if(G.state==='win')G.winT+=dt;}
+  else{
+    const t0=G.t;
+    acc+=dt;
+    while(acc>=TICK&&G.state==='play'){step();acc-=TICK;}
+    if(G.t>t0&&Math.floor(t0)!==Math.floor(G.t))SFX.tick();
     updateTimer(); updateHUD();
-    if(G.t%1<dt)SFX.tick();
-  } else if(G.state==='win'){G.winT+=dt;}
+  }
   render();
 }
+function step(){G.t+=TICK;playerTick();echoControlTick();contactTick();}
 function render(){
+  ctx.setTransform(K*DPR,0,0,K*DPR,OX*DPR,OY*DPR); // level grid -> screen
   ctx.save();
   if(G.shake>0){const m=G.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m);}
   drawBG();
@@ -1079,15 +1105,28 @@ function titlePos(t){
   return pos;
 }
 
-/* ---------- stage scaling ---------- */
+/* ---------- stage fitting ---------- */
+/* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
+   bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
+   width (EXT per side — the screen edges stay the walls), a taller one gets extra sky above.
+   The canvas renders at the device resolution, so nothing is ever upscaled. */
+let K=1, DPR=1, OX=0, OY=0, VIEW={x0:0,y0:0,x1:W,y1:H}; // VIEW: world rect on screen
 function fit(){
-  const s=Math.min(innerWidth/W,innerHeight/H);
-  const st=document.getElementById('stage');
-  st.style.width=(W*s)+'px';st.style.height=(H*s)+'px';
-  // one-row HUD + pause scale with the stage so they fit every screen
+  const vw=innerWidth, vh=innerHeight;
+  K=Math.min(vw/W,vh/H); DPR=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(vw*DPR); cv.height=Math.round(vh*DPR);
+  EXT=Math.max(0,vw/K/2-W/2);
+  OX=(vw-W*K)/2; OY=vh-H*K; // screen position of world (0,0) in CSS px
+  VIEW={x0:-OX/K,y0:-OY/K,x1:(vw-OX)/K,y1:(vh-OY)/K};
+  // one-row HUD + pause scale with the game; menus keep 16px up to 1280x720, grow on
+  // bigger windows and shrink only when the window cannot hold the title card
   const hud=document.getElementById('hud');
-  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*s)))+'px';
-  hud.classList.toggle('narrow',W*s<760);
+  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*K)))+'px';
+  hud.classList.toggle('narrow',vw<760);
+  const short=vh<520&&vw>=640; // two-column title (see CSS) needs far less height
+  document.getElementById('stage').classList.toggle('short',short);
+  document.documentElement.style.setProperty('--menu',
+    clamp(12,Math.min(16*Math.max(1,K),vh/(short?30:42),vw/27),22)+'px');
 }
 addEventListener('resize',fit);fit();
 

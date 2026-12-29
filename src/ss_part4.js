@@ -1,12 +1,13 @@
 
 /* ================= RENDER ================= */
 function drawBG(){
-  // plain solid backdrop
-  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  // plain solid backdrop over the whole canvas (device pixels, ignores the shake offset)
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
 }
 function drawPlatform(p){
   ctx.fillStyle='rgba(255,255,255,.05)';ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;
-  roundRect(p[0],p[1],p[2],p[3],6);ctx.fill();ctx.stroke();
+  const r=platRect(p);roundRect(r[0],r[1],r[2],r[3],6);ctx.fill();ctx.stroke();
 }
 function roundRect(x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
@@ -147,7 +148,7 @@ function drawReadyIntro(){
   if(G.t>1.6)return;
   const a=clamp(1.4-G.t,0,1);
   ctx.save();ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -251,19 +252,26 @@ function buildGrid(si){
 }
 
 /* ---------- main loop ---------- */
-let last=0;
-function frame(ts){
-  requestAnimationFrame(frame);
+/* Fixed 60 Hz simulation: real time is accumulated and drained in TICK steps, so the
+   level clock, physics, hazards and recordings stay in lock-step at real speed on any
+   refresh rate (30..240 Hz) and across frame hiccups. */
+let last=0, acc=0;
+function frame(ts){requestAnimationFrame(frame);simulate(ts);}
+function simulate(ts){
   const dt=Math.min(.05,(ts-last)/1000);last=ts;
-  if(G.state==='play'){
-    G.t+=dt;
-    playerTick(); echoControlTick(); contactTick();
+  if(G.state!=='play'){acc=0;if(G.state==='win')G.winT+=dt;}
+  else{
+    const t0=G.t;
+    acc+=dt;
+    while(acc>=TICK&&G.state==='play'){step();acc-=TICK;}
+    if(G.t>t0&&Math.floor(t0)!==Math.floor(G.t))SFX.tick();
     updateTimer(); updateHUD();
-    if(G.t%1<dt)SFX.tick();
-  } else if(G.state==='win'){G.winT+=dt;}
+  }
   render();
 }
+function step(){G.t+=TICK;playerTick();echoControlTick();contactTick();}
 function render(){
+  ctx.setTransform(K*DPR,0,0,K*DPR,OX*DPR,OY*DPR); // level grid -> screen
   ctx.save();
   if(G.shake>0){const m=G.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m);}
   drawBG();
@@ -315,15 +323,28 @@ function titlePos(t){
   return pos;
 }
 
-/* ---------- stage scaling ---------- */
+/* ---------- stage fitting ---------- */
+/* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
+   bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
+   width (EXT per side — the screen edges stay the walls), a taller one gets extra sky above.
+   The canvas renders at the device resolution, so nothing is ever upscaled. */
+let K=1, DPR=1, OX=0, OY=0, VIEW={x0:0,y0:0,x1:W,y1:H}; // VIEW: world rect on screen
 function fit(){
-  const s=Math.min(innerWidth/W,innerHeight/H);
-  const st=document.getElementById('stage');
-  st.style.width=(W*s)+'px';st.style.height=(H*s)+'px';
-  // one-row HUD + pause scale with the stage so they fit every screen
+  const vw=innerWidth, vh=innerHeight;
+  K=Math.min(vw/W,vh/H); DPR=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(vw*DPR); cv.height=Math.round(vh*DPR);
+  EXT=Math.max(0,vw/K/2-W/2);
+  OX=(vw-W*K)/2; OY=vh-H*K; // screen position of world (0,0) in CSS px
+  VIEW={x0:-OX/K,y0:-OY/K,x1:(vw-OX)/K,y1:(vh-OY)/K};
+  // one-row HUD + pause scale with the game; menus keep 16px up to 1280x720, grow on
+  // bigger windows and shrink only when the window cannot hold the title card
   const hud=document.getElementById('hud');
-  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*s)))+'px';
-  hud.classList.toggle('narrow',W*s<760);
+  hud.style.fontSize=Math.round(Math.min(15,Math.max(9,16*K)))+'px';
+  hud.classList.toggle('narrow',vw<760);
+  const short=vh<520&&vw>=640; // two-column title (see CSS) needs far less height
+  document.getElementById('stage').classList.toggle('short',short);
+  document.documentElement.style.setProperty('--menu',
+    clamp(12,Math.min(16*Math.max(1,K),vh/(short?30:42),vw/27),22)+'px');
 }
 addEventListener('resize',fit);fit();
 

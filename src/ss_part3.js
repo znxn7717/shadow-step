@@ -72,10 +72,14 @@ function playerTick(){
 }
 
 function solids(){
-  const lvl=LEVELS[G.lv];
-  let list=lvl.p.slice();
+  const lvl=LEVELS[G.lv], list=lvl.p.map(platRect);
   if(lvl.d&&doorOpenT<0.95)for(const d of lvl.d)list.push([d[0],d[1],d[2],d[3]]);
   return list;
+}
+/* a platform touching the designed 1280 edge stretches to the screen edge on wide windows */
+function platRect(p){
+  const l=p[0]===0?EXT:0, r=p[0]+p[2]===W?EXT:0;
+  return [p[0]-l,p[1],p[2]+l+r,p[3]];
 }
 function rectsHit(a,b){
   const bx=Array.isArray(b)?b[0]:b.x, by=Array.isArray(b)?b[1]:b.y,
@@ -100,7 +104,8 @@ function moveAndCollide(){
   }}
   // left and right screen edges are solid walls: the player can never leave
   // the screen sideways — nothing happens there (no wrap, no death)
-  if(P.x<13)P.x=13; else if(P.x>W-13)P.x=W-13;
+  const L=13-EXT, R=W+EXT-13;
+  if(P.x<L)P.x=L; else if(P.x>R)P.x=R;
   if(P.y>H+120){die('fell into the void');return;}
   if(spikeHit(P.x,P.y))die('spikes');
   // if a closing door overlaps the player, push them out horizontally (no cheese, no stuck)

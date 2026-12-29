@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (46 cases, headless browser)
+# gameplay regression suite (49 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -136,7 +136,16 @@ instead of the best time; the LEVELS buttons in the win and pause
 panels jump straight to the current series' list, and BACK returns
 to the title.
 
-## HUD, pause and screen edges
+## Responsive stage, HUD and screen edges
+
+The stage is the whole window: `fit()` scales the 1280×720 level grid
+uniformly and anchors it bottom-center, so the game fills any screen with no
+bars and no distortion. A window wider than 16:9 gets extra floor width on
+both sides (platforms touching the designed edge stretch to the screen
+edge), a taller one gets extra sky above the level; the canvas renders at the
+device resolution (up to 2× DPR). The menus scale with the window — 16 px up
+to 1280×720, larger on bigger screens — and the title card never shows a
+scrollbar; on short landscape phones it switches to two columns.
 
 All run info sits in **one compact row** at the top — level · time · deaths ·
 shadows · total score — with thin dividers, scaled to the window; on narrow
@@ -146,6 +155,14 @@ and `Esc` still toggles pause. The left and right screen edges are solid
 walls: the player can never leave the screen sideways — nothing happens
 there, no wrap, no death — while falling through the bottom of a level
 remains lethal (the void).
+
+## Timing
+
+The simulation runs at a fixed 60 Hz: every animation frame adds the real
+elapsed time (capped at 50 ms) to an accumulator and drains it in `TICK`
+steps, so the level clock, physics, hazards and shadow recordings stay in
+lock-step at real speed on any refresh rate (30–240 Hz) and across frame
+drops — times and scores are comparable on every display.
 
 ## The ten free levels
 
@@ -181,7 +198,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    46-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    49-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

@@ -1,7 +1,8 @@
 "use strict";
 /* ================= SHADOW STEP — engine core ================= */
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-const W=1280,H=720; // fixed internal resolution, scaled by CSS
+const W=1280,H=720; // designed level grid (units); fit() maps it onto the window
+let EXT=0; // extra units per side on windows wider than 16:9 (set by fit())
 const TICK=1/60, TAU=Math.PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 function faNum(s){return String(s);} // English build: identity (kept for compat)

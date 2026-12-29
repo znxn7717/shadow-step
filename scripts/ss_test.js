@@ -79,17 +79,18 @@
     const s=lsGet('score',{});const shown=parseInt(document.querySelector('#hudScore span').textContent,10);
     return s[0]===levelScore(0,10,0).total&&shown===totalScore();});
 
-  // --- screen edges are solid walls: no wrap, no death — but the void below still kills ---
-  T('edge-block-left',()=>{startLevel(0);P.x=-40;P.vx=-300;playerTick();
-    return P.alive&&G.deaths===0&&P.x>=13-0.01;});
-  T('edge-block-right',()=>{P.x=W+40;P.vx=300;playerTick();
-    return P.alive&&P.x<=W-13+0.01;});
-  T('edge-block-left-walk',()=>{startLevel(0);keys.left=true;wait(.6);keys.left=false;
-    return P.alive&&Math.abs(P.x-13)<0.5;});
+  // --- screen edges are solid walls (on wide windows they sit at the screen edge: EXT per
+  //     side): no wrap, no death — but the void below still kills ---
+  T('edge-block-left',()=>{startLevel(0);P.x=13-EXT-40;P.vx=-300;playerTick();
+    return P.alive&&G.deaths===0&&P.x>=13-EXT-0.01;});
+  T('edge-block-right',()=>{P.x=W+EXT+40;P.vx=300;playerTick();
+    return P.alive&&P.x<=W+EXT-13+0.01;});
+  T('edge-block-left-walk',()=>{startLevel(0);P.x=13-EXT+60;keys.left=true;wait(.6);keys.left=false;
+    return P.alive&&Math.abs(P.x-(13-EXT))<0.5;});
   T('fall-void-kills',()=>{startLevel(2);P.y=H+200;playerTick();
     return !P.alive&&G.deaths===1;});
-  T('edge-block-recorded',()=>{startLevel(1);P.x=-40;P.vx=-300;playerTick();
-    return G.run[G.run.length-3]===P.x&&P.x>=13;});
+  T('edge-block-recorded',()=>{startLevel(1);P.x=13-EXT-40;P.vx=-300;playerTick();
+    return G.run[G.run.length-3]===P.x&&P.x>=13-EXT;});
 
   // --- pause button (web + touch) and Esc still toggle pause ---
   T('pause-btn-pauses',()=>{startLevel(0);document.getElementById('btnPause').dispatchEvent(new Event('click'));return G.state==='pause';});
@@ -100,6 +101,23 @@
   T('hud-one-row',()=>{const els=[...document.querySelectorAll('#hudBar .hItem')].filter(e=>e.offsetParent);
     const tops=els.map(e=>e.getBoundingClientRect().top);
     return els.length>=5&&tops.length===els.length&&(Math.max(...tops)-Math.min(...tops))<3;});
+
+  // --- fixed 60 Hz simulation: one second of frames gives the same state at any refresh rate ---
+  T('fixed-step-any-refresh-rate',()=>{
+    const run=hz=>{startLevel(0);keys.right=true;last=1e6;acc=0;
+      for(let i=1;i<=hz;i++)simulate(1e6+i*1000/hz);
+      keys.right=false;return [G.t,G.runTick,P.x];};
+    const a=run(60);
+    return [30,120,144].map(run).every(r=>Math.abs(Math.round(r[0]/TICK)-Math.round(a[0]/TICK))<=1&&Math.abs(r[1]-a[1])<=1&&Math.abs(r[2]-a[2])<8);});
+
+  // --- responsive stage: fills the window; wide windows stretch edge platforms to the walls ---
+  T('stage-fills-window',()=>{fit();const st=document.getElementById('stage');
+    return st.clientWidth===innerWidth&&st.clientHeight===innerHeight&&
+      cv.width===Math.round(innerWidth*Math.min(2,devicePixelRatio||1))&&EXT>=0;});
+  T('wide-window-stretches-edge-platforms',()=>{fit();const e=EXT;
+    const inner=platRect([300,545,200,24]),floor=platRect([0,660,1280,60]),left=platRect([0,660,340,60]);
+    return inner[0]===300&&inner[2]===200&&floor[0]===-e&&Math.abs(floor[2]-(W+2*e))<1e-6&&
+      left[0]===-e&&left[2]===340+e;});
 
   // --- smart scoring: time, deaths and difficulty matter; every clear replaces the standing ---
   T('score-penalizes-deaths',()=>levelScore(0,10,0).total>levelScore(0,10,3).total);
