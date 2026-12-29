@@ -72,7 +72,7 @@ code**
   it in `LEVEL_PACKS.free`. **Never edit `dist/` directly** — edit the
   source part and run `scripts/build.sh` (it must print `JS SYNTAX OK`).
 - Physics numbers (GRAV/MOVE/ACC/FRICT/JUMPV and the shadow cycle) are
-  load-bearing: the 15-case suite in `scripts/run_web_tests.sh` replays
+  load-bearing: the 71-case suite in `scripts/run_web_tests.sh` replays
   fixed inputs and asserts exact outcomes. If you change physics, update
   the tests consciously — deleting tests is forbidden. Add one
   `L<level>-<behavior>` test per new mechanic.

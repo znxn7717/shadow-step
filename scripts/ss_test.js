@@ -119,6 +119,47 @@
     return inner[0]===300&&inner[2]===200&&floor[0]===-e&&Math.abs(floor[2]-(W+2*e))<1e-6&&
       left[0]===-e&&left[2]===340+e;});
 
+  // --- series 2 mechanics on synthetic stages: pendulum, sentry, falling spike, mine, rotor ---
+  const synth=(i,extra)=>{const real=LEVELS[i];LEVELS[i]=Object.assign({name:'test',echoEvery:0,maxEcho:0,p:[[0,660,1280,60]],spawn:[70,641],exit:[1200,610]},extra);
+    return ()=>{LEVELS[i]=real};};
+  const withStage=(i,extra,fn)=>{const done=synth(i,extra);try{return fn();}finally{done();}};
+  T('pendulum-lethal-at-lowest-point',()=>withStage(10,{pend:[{x:640,y:120,len:500,amp:.75,per:2,off:.3}]},()=>{
+    startLevel(10);G.t=1-.3;P.x=640;P.y=641;contactTick();return !P.alive;}));
+  T('pendulum-safe-at-swing-end',()=>withStage(10,{pend:[{x:640,y:120,len:500,amp:.75,per:2,off:.3}]},()=>{
+    startLevel(10);G.t=.5-.3;P.x=640;P.y=641;contactTick();return P.alive;}));
+  T('sentry-bolt-lethal-in-flight',()=>withStage(11,{shot:[{x:1270,y:641,dir:'l',per:1.2,len:1240,v:560,off:.2}]},()=>{
+    startLevel(11);G.t=.2+.25;P.x=1270-560*.25;P.y=641;contactTick();return !P.alive;}));
+  T('sentry-bolt-not-fired-yet',()=>withStage(11,{shot:[{x:1270,y:641,dir:'l',per:1.2,len:1240,v:560,off:.2}]},()=>{
+    startLevel(11);G.t=.15;P.x=1130;P.y=641;contactTick();return P.alive;}));
+  T('falling-spike-drops-on-player-below',()=>withStage(12,{drop:[{x:300,y:558}]},()=>{
+    startLevel(12);P.x=300;P.y=641;wait(.5);return !P.alive&&LEVELS[12].drop[0].st===2;}));
+  T('falling-spike-hangs-until-beneath',()=>withStage(12,{drop:[{x:300,y:558}]},()=>{
+    startLevel(12);P.x=150;P.y=641;wait(.5);return P.alive&&LEVELS[12].drop[0].st===0;}));
+  const tick=()=>{G.t+=TICK;playerTick();echoControlTick();contactTick();}; // one engine step (step() is shadowed above)
+  const waitT=sec=>{for(let i=0;i<Math.round(sec*60);i++)tick();}; // like wait(), but on the level clock
+  T('mine-arms-and-blasts',()=>withStage(13,{mine:[{x:300,y:652}]},()=>{
+    startLevel(13);P.x=240;P.y=641;waitT(1.3);return !P.alive&&G.deaths===1;}));
+  T('mine-idle-out-of-range',()=>withStage(13,{mine:[{x:300,y:652}]},()=>{
+    startLevel(13);P.x=100;P.y=641;waitT(1.3);return P.alive&&LEVELS[13].mine[0].st===0;}));
+  T('rotor-beam-lethal-pointing-down',()=>withStage(14,{rot:[{x:640,y:300,len:200,per:2}]},()=>{
+    startLevel(14);G.t=.5;P.x=640;P.y=481;contactTick();return !P.alive;}));
+  T('rotor-beam-safe-pointing-up',()=>withStage(14,{rot:[{x:640,y:300,len:200,per:2}]},()=>{
+    startLevel(14);G.t=1.5;P.x=640;P.y=481;contactTick();return P.alive;}));
+
+  // --- series 2: ten stages, named, worth more score each than the one before (as in series 1) ---
+  T('series2-ten-levels-named',()=>LEVELS.length===20&&seriesName(1)==='Deeper Shadows'&&seriesRange(1).a===10&&seriesRange(1).b===20);
+  T('score-rises-every-level',()=>LEVELS.every((_,i)=>i===0||levelScore(i,30,0).total>levelScore(i-1,30,0).total));
+
+  // --- series 2 stages are physically completable: frame-exact scripted runs reach the exit ---
+  const S2_RUNS={10:'36r36R8l36r12R1r36R15r',11:'36L36r24R36J24R36r1R24r4L34r',12:'24R24L36r4R36r12.24R18l18R4r18R24r6R34J',13:'12R36r2R36.8J16.36R12l36r18.36R',14:'24r3R36r6.36r36.12l40R36r2R',15:'36r8R36r25R8L1J1L5.6L25.1J14.6r18L36r8R2r40R',16:'18R36.24R12J12l4.36r6R36r6.36r12R',17:'6R36r18.36r3R36J18L36r36.36r36R',18:'18R18L24r36.24r1R36.24R12.36r51R',19:'18R12L24r36.8J24r6.6r12R36.24J18R12.24r8R29r'};
+  const replay=(lv,rle)=>{const ext=EXT;EXT=0;startLevel(lv); // runs were recorded on the designed 1280 grid
+    try{let inp='';rle.replace(/(\d+)([.LRJlr])/g,(m,n,c)=>{inp+=c.repeat(+n);return m;});let pj=false;
+      for(const ch of inp){const L=ch==='L'||ch==='l',R=ch==='R'||ch==='r',J=ch==='J'||ch==='l'||ch==='r';
+        keys.left=L;keys.right=R;if(J&&!pj)jumpPressed=true;if(!J&&pj&&P.vy<0)P.vy*=.45;keys.jump=J;pj=J;tick();
+        if(G.state==='win')return true;if(!P.alive)return false;}
+      return G.state==='win';}finally{EXT=ext;}};
+  LEVELS.slice(10).forEach((_,i)=>T('L'+(i+11)+'-completable',()=>replay(10+i,S2_RUNS[10+i])));
+
   // --- smart scoring: time, deaths and difficulty matter; every clear replaces the standing ---
   T('score-penalizes-deaths',()=>levelScore(0,10,0).total>levelScore(0,10,3).total);
   T('score-rewards-speed',()=>levelScore(0,5,0).total>levelScore(0,40,0).total);
@@ -136,8 +177,8 @@
   // --- series menu: one card per 10 stages; it opens the stage list ---
   T('series-one-card',()=>{buildPacks();
     return document.querySelectorAll('#packGrid .packCard').length===Math.ceil(LEVELS.length/10);});
-  T('series-card-shows-total',()=>{const c=document.querySelector('#packGrid .packCard');
-    return c.textContent.includes(String(totalScore()));});
+  T('series-card-shows-total',()=>{const c=document.querySelector('#packGrid .packCard'); // card total = its own series
+    return c.textContent.includes(String(seriesScore(0)));});
   T('series-card-opens-list',()=>{document.querySelector('#packGrid .packCard').dispatchEvent(new Event('click'));
     return document.getElementById('levelsPanel').classList.contains('show')&&
       document.querySelectorAll('#stageGrid .lvCard').length===Math.min(LEVELS.length,10);});

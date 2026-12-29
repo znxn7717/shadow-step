@@ -28,7 +28,7 @@ if [ ! -f tools/platforms/android-34/android.jar ]; then
     "https://dl.google.com/android/repository/platform-34-ext7_r03.zip"
   unzip -q tmp_dl/plat.zip -d tmp_dl
   mkdir -p tools/platforms/android-34
-  cp tmp_dl/android-14/android.jar tools/platforms/android-34/android.jar
+  cp tmp_dl/android-34/android.jar tools/platforms/android-34/android.jar
 fi
 
 rm -rf tmp_dl

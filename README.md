@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (49 cases, headless browser)
+# gameplay regression suite (71 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -101,9 +101,17 @@ Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 `p` (platform [x,y,w,h]), `sp`
 (spike), `d` (door), `b` (floor button), `gem`, `txt` (sign text), plus the
 moving hazards `saw` ({x,y,range,v,vert?} — patrolling blade), `crush`
-({x,y,w,range,v} — slamming block) and `laser` ({x,y,len,per,on,vert?} —
-beam ON `on` seconds of every `per` seconds). All hazards are lethal to the
-player and move on a fixed rhythm derived from level time.
+({x,y,w,range,v} — slamming block), `laser` ({x,y,len,per,on,vert?} —
+beam ON `on` seconds of every `per` seconds) and, from series 2 on,
+`pend` ({x,y,len,amp,per} — blade swinging ±`amp` rad on a rod under the
+pivot), `rot` ({x,y,len,per} — beam pivoting at (x,y), one turn every `per`
+s), `shot` ({x,y,dir,per,len,v?} — sentry firing a bolt every `per` s that
+flies `len` px in direction `dir` l/r/u/d), `drop` ({x,y} — spike hanging
+under a surface that falls once the player stands beneath it) and `mine`
+({x,y} — arms within 120 px, detonates 0.8 s later with a 110 px blast).
+Every periodic hazard takes an optional `off` (phase shift in seconds). All
+hazards are lethal to the player and move on a fixed rhythm derived from
+level time.
 
 ## Scoring
 
@@ -124,7 +132,7 @@ against the previous standing.
 ## Menus and records
 
 The title menu shows **one card per 10-stage series** — the series
-**name** (`First Steps`), the range (`LEVELS 1-10`) and the series'
+**name** (`First Steps`, `Deeper Shadows`), the range (`LEVELS 1-10`) and the series'
 **latest total score** — so more series can be added later without
 crowding the menu. Names live in `SERIES_NAMES` in
 `src/levels/levels_manifest.js` (one entry per 10-stage series, in
@@ -164,7 +172,9 @@ steps, so the level clock, physics, hazards and shadow recordings stay in
 lock-step at real speed on any refresh rate (30–240 Hz) and across frame
 drops — times and scores are comparable on every display.
 
-## The ten free levels
+## The twenty free levels
+
+Series 1 — *First Steps*
 
 | # | Level | Par | Mechanic |
 |---|---|---|---|
@@ -178,6 +188,23 @@ drops — times and scores are comparable on every display.
 | 8 | Laser Gap | 25s | first **lasers**: blinking beams gate crossings; 2 gems |
 | 9 | Gauntlet | 30s | saws + laser together, 4s lethal echoes, platform climb |
 | 10 | Final Trial | 35s | everything combined, 3s echo delay, 3 gems — hardest |
+
+Series 2 — *Deeper Shadows* (every stage keeps the lethal echoes close, adds
+a sentry bolt stream along the floor or at head height, and phases its
+gates independently of each other)
+
+| # | Level | Par | Mechanic |
+|---|---|---|---|
+| 11 | Pendulum Pass | 45s | first **pendulums** under low ceilings, two saws, bolts to hop |
+| 12 | Under Fire | 55s | three laser gates, bolts at both heights, downward sentries |
+| 13 | Stalactite Halls | 60s | first **falling spikes** under every ledge, three crushers, climb |
+| 14 | Minefield | 55s | first **mines** between two laser gates, head-height bolts |
+| 15 | Spin Cycle | 65s | first **rotor beams** over the gaps, laser gate, climb |
+| 16 | Crossfire | 65s | bolt crossfire + two pendulums under ceilings; 2 gems |
+| 17 | Collapse | 70s | falling spikes, rotor over the gap, two crushers; 2 gems |
+| 18 | Deadlock | 75s | mines, bolts at both heights, pendulum, two lasers; 3 gems |
+| 19 | Gauntlet II | 80s | saws, bolts, rotor, spikes, lasers, 2.5s echoes; 3 gems |
+| 20 | The Last Step | 90s | every hazard, 2s echoes; 4 gems |
 
 Difficulty ramps with the level number: later levels combine more hazards,
 shorter lethal-echo intervals, gem requirements and tighter par times. The
@@ -198,7 +225,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    49-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    71-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

@@ -100,14 +100,50 @@ function drawEcho(x,y,face,col,alpha){
 /* moving hazards — flat red (lethal accent), no glow/gradients */
 function drawSaw(s){
   const p=sawPos(s);
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(G.t*4);
+  drawBlade(p.x,p.y,22,G.t*4);
+}
+function drawBlade(x,y,r,rot){ // 8-tooth blade, shared by saw and pendulum
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
   ctx.fillStyle='#ff2e63';
   ctx.beginPath();
   for(let i=0;i<8;i++){const a=i/8*TAU;
-    ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);
-    ctx.lineTo(Math.cos(a+TAU/16)*10,Math.sin(a+TAU/16)*10);}
+    ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+    ctx.lineTo(Math.cos(a+TAU/16)*r*.45,Math.sin(a+TAU/16)*r*.45);}
   ctx.closePath();ctx.fill();
   ctx.restore();
+}
+function drawPend(p){
+  const b=pendPos(p);
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillRect(p.x-4,p.y-4,8,8);
+  drawBlade(b.x,b.y,24,G.t*4);
+}
+function drawRot(r){ // rotating beam: red, thin, flat
+  const a=rotAngle(r);
+  ctx.strokeStyle='#ff2e63';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x+Math.cos(a)*r.len,r.y+Math.sin(a)*r.len);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r.x,r.y,7,0,TAU);ctx.fill();
+}
+function drawShot(s){ // sentry pad + live bolts
+  ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(s.x-7,s.y-7,14,14);
+  ctx.fillStyle='#ff2e63';ctx.fillRect(s.x-3,s.y-3,6,6);
+  for(const b of liveShots(s))ctx.fillRect(b.x-5,b.y-5,10,10);
+}
+function drawDrop(d){ // hanging / falling spike (gone once shattered)
+  if(d.st===2)return;
+  ctx.fillStyle=d.st===1?'#ff2e63':'rgba(255,255,255,.85)';
+  ctx.beginPath();ctx.moveTo(d.x-9,d.fy-28);ctx.lineTo(d.x+9,d.fy-28);ctx.lineTo(d.x,d.fy);ctx.closePath();ctx.fill();
+}
+function drawMine(m){
+  if(m.st===3)return;
+  if(m.st===2){ // blast: flat red disc
+    ctx.fillStyle='rgba(255,46,99,.35)';ctx.strokeStyle='#ff2e63';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(m.x,m.y,m.rad,0,TAU);ctx.fill();ctx.stroke();return;}
+  const blink=m.st===1&&Math.floor(G.t*14)%2===0; // armed: blinks until it blows
+  ctx.fillStyle=blink?'#fff':'#ff2e63';
+  ctx.beginPath();ctx.arc(m.x,m.y,8,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.stroke();
 }
 function drawCrush(c){
   const cy=crushPos(c);
@@ -284,6 +320,11 @@ function render(){
   if(lvl.saw)for(const s of lvl.saw)drawSaw(s);
   if(lvl.crush)for(const c of lvl.crush)drawCrush(c);
   if(lvl.laser)for(const l of lvl.laser)drawLaser(l);
+  if(lvl.pend)for(const p of lvl.pend)drawPend(p);
+  if(lvl.rot)for(const r of lvl.rot)drawRot(r);
+  if(lvl.shot)for(const s of lvl.shot)drawShot(s);
+  if(lvl.drop)for(const d of lvl.drop)drawDrop(d);
+  if(lvl.mine)for(const m of lvl.mine)drawMine(m);
   if(lvl.b)for(const b of lvl.b)drawButton(b);
   if(lvl.d)for(const d of lvl.d)drawDoor(d);
   drawExit(lvl.exit);

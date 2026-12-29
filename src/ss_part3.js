@@ -39,6 +39,7 @@ function startLevelKeep(i,keepDeaths){
   G.gemsGot=0; G.needGems=lvl.needGems||0; if(!keepDeaths)G.deaths=0;
   G.shake=0; G.winT=0; G.deadT=0;
   if(lvl.gem)for(const g of lvl.gem)g.got=false;
+  resetHazards(lvl);
   P.x=lvl.spawn[0];P.y=lvl.spawn[1];P.vx=0;P.vy=0;P.alive=true;P.sq=1;P.face=1;
   doorOpenT=0; recStart=-1;
   keys.left=keys.right=keys.jump=false; jumpPressed=false; // reset stuck inputs
@@ -127,17 +128,50 @@ function spikeHit(px,py){
   return false;
 }
 
-/* ---------- moving hazards: saw / crusher / blinking laser ---------- */
+/* ---------- moving hazards: saw / crusher / laser / pendulum / rotor / sentry / drop / mine ---------- */
+/* every hazard takes an optional off: phase shift in seconds */
 /* saw {x,y,range,v,vert?}: patrols range px at v px/s (triangle wave from t) */
 function triWave(d,range){return d<range?d:2*range-d;}
 function sawPos(s){
-  const d=(G.t*s.v)%(2*s.range), off=triWave(d,s.range);
+  const d=((G.t+(s.off||0))*s.v)%(2*s.range), off=triWave(d,s.range);
   return {x:s.vert?s.x:s.x+off, y:s.vert?s.y+off:s.y};
 }
 /* crush {x,y,w,range,v}: block head at y, slams down range px */
-function crushPos(c){const d=(G.t*c.v)%(2*c.range);return c.y+triWave(d,c.range);}
+function crushPos(c){const d=((G.t+(c.off||0))*c.v)%(2*c.range);return c.y+triWave(d,c.range);}
 /* laser {x,y,len,per,on,vert?}: ON for `on` s of every `per` s cycle */
-function laserOn(l){return (G.t%l.per)<l.on;}
+function laserOn(l){return ((G.t+(l.off||0))%l.per)<l.on;}
+/* pend {x,y,len,amp,per}: blade on a rod swinging ±amp rad around the pivot */
+function pendPos(p){const a=p.amp*Math.sin((G.t+(p.off||0))*TAU/p.per);
+  return {x:p.x+p.len*Math.sin(a),y:p.y+p.len*Math.cos(a)};}
+/* rot {x,y,len,per}: beam pivoting at (x,y), one full turn every per s */
+function rotAngle(r){return (G.t+(r.off||0))*TAU/r.per;}
+/* shot {x,y,dir,per,len,v?}: sentry fires a bolt every per s; it flies len px in dir (l/r/u/d) */
+function shotPos(s,k){const age=G.t-(s.off||0)-k*s.per, v=s.v||520;
+  if(age<0||age*v>s.len)return null;
+  return {x:s.x+(s.dir==='l'?-v:s.dir==='r'?v:0)*age,y:s.y+(s.dir==='u'?-v:s.dir==='d'?v:0)*age};}
+function liveShots(s){const out=[],life=s.len/(s.v||520);
+  for(let k=Math.max(0,Math.ceil((G.t-(s.off||0)-life)/s.per));(s.off||0)+k*s.per<=G.t;k++){
+    const b=shotPos(s,k);if(b)out.push(b);}return out;}
+/* drop {x,y}: spike hanging under a surface; falls once the player is within rng px (70) beneath it,
+   shatters on the floor below */
+/* mine {x,y}: arms within rng px (120), detonates fuse s (.8) later, radius rad (110) */
+function resetHazards(lvl){
+  for(const d of (lvl.drop||[])){d.st=0;d.fy=d.y;d.vy=0;d.floor=H;
+    for(const p of lvl.p.map(platRect))if(d.x>p[0]&&d.x<p[0]+p[2]&&p[1]>=d.y&&p[1]<d.floor)d.floor=p[1];}
+  for(const m of (lvl.mine||[])){m.st=0;m.t0=0;}
+}
+function hazardTick(){
+  const lvl=LEVELS[G.lv];
+  for(const d of (lvl.drop||[])){
+    if(d.st===0&&P.alive&&Math.abs(P.x-d.x)<(d.rng||70)&&P.y>d.y)d.st=1;
+    if(d.st===1){d.vy+=3200*TICK;d.fy+=d.vy*TICK;if(d.fy>=d.floor)d.st=2;}
+  }
+  for(const m of (lvl.mine||[])){
+    if(m.st===0&&P.alive&&Math.hypot(P.x-m.x,P.y-m.y)<(m.rng||120)){m.st=1;m.t0=G.t;}
+    if(m.st===1&&G.t-m.t0>=(m.fuse||.8)){m.st=2;m.t0=G.t;}
+    if(m.st===2&&G.t-m.t0>.35)m.st=3;
+  }
+}
 function hazardHit(){
   const lvl=LEVELS[G.lv], box={x:P.x-13,y:P.y-19,w:26,h:38};
   for(const s of (lvl.saw||[])){const p=sawPos(s);
@@ -147,6 +181,18 @@ function hazardHit(){
   for(const l of (lvl.laser||[])){if(!laserOn(l))continue;
     const r=l.vert?{x:l.x-4,y:l.y,w:8,h:l.len}:{x:l.x,y:l.y-4,w:l.len,h:8};
     if(rectsHit(box,r))return 'the laser';}
+  for(const p of (lvl.pend||[])){const b=pendPos(p);
+    if(rectsHit(box,{x:b.x-24,y:b.y-24,w:48,h:48}))return 'the pendulum blade';}
+  for(const r of (lvl.rot||[])){const a=rotAngle(r);
+    for(let i=0;i<=r.len;i+=10)if(rectsHit(box,{x:r.x+Math.cos(a)*i-5,y:r.y+Math.sin(a)*i-5,w:10,h:10}))return 'the beam';}
+  for(const s of (lvl.shot||[]))for(const b of liveShots(s)){
+    if(rectsHit(box,{x:b.x-7,y:b.y-7,w:14,h:14}))return 'a bolt';}
+  for(const d of (lvl.drop||[])){if(d.st===2)continue;
+    if(rectsHit(box,{x:d.x-8,y:d.fy-28,w:16,h:28}))return 'a falling spike';}
+  for(const m of (lvl.mine||[])){if(m.st!==2)continue;
+    const nx=clamp(m.x,box.x,box.x+box.w),ny=clamp(m.y,box.y,box.y+box.h);
+    const rad=m.rad||110;
+    if((nx-m.x)*(nx-m.x)+(ny-m.y)*(ny-m.y)<rad*rad)return 'a mine blast';}
   return null;
 }
 
@@ -194,6 +240,7 @@ function manualEchoPos(m){
 /* ---------- deadly contact + mechanics ---------- */
 function contactTick(){
   const lvl=LEVELS[G.lv];
+  hazardTick();
   if(!P.alive)return;
   const hz=hazardHit();
   if(hz)return die(hz);
@@ -261,7 +308,7 @@ function win(){
       '<br><span class="sub2">base '+sc.base+' · speed +'+sc.speed+' (par '+sc.par+'s)'+(sc.flawless?' · flawless +'+sc.flawless:'')+(sc.pen?' · deaths -'+sc.pen:'')+'</span>'+
       (G.needGems?'<br>Gems: <span class="v">'+faNum(G.gemsGot)+'/'+faNum(G.needGems)+'</span>':'');
     document.getElementById('winQuip').textContent=G.lv===LEVELS.length-1
-      ?'End of the free levels! If you liked it, this was only 10 of 30 levels of the full version.'
+      ?'End of the free levels! If you liked it, this was only '+faNum(LEVELS.length)+' of 30 levels of the full version.'
       :QUIP(QUIPS_WIN);
     document.getElementById('btnNext').style.display=G.lv===LEVELS.length-1?'none':'';
     showPanel('winPanel');
