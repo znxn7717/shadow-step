@@ -123,6 +123,10 @@
   T('series-card-opens-list',()=>{document.querySelector('#packGrid .packCard').dispatchEvent(new Event('click'));
     return document.getElementById('levelsPanel').classList.contains('show')&&
       document.querySelectorAll('#stageGrid .lvCard').length===Math.min(LEVELS.length,10);});
+  T('series-card-shows-name',()=>{buildPacks();
+    return document.querySelector('#packGrid .packCard .n').textContent==='First Steps';});
+  T('levels-title-shows-name',()=>{showLevels(0);
+    return document.getElementById('levelsTitle').textContent==='LEVELS 1-10 \u00b7 FIRST STEPS';});
   T('stage-card-shows-score-not-time',()=>{const c0=[...document.querySelectorAll('#stageGrid .lvCard')][0];
     const txt=c0.querySelector('.b').textContent;
     return txt.includes(String(G.scores[0]))&&!txt.includes('s');});

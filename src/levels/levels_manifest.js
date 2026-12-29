@@ -10,3 +10,5 @@ const LEVEL_PACKS = {
 };
 /* LEVELS = concatenation of every included pack, in order. */
 const LEVELS = [].concat(...Object.values(LEVEL_PACKS));
+/* Series titles, one per 10-stage series in order; unnamed series fall back to ranges. */
+const SERIES_NAMES = ['First Steps'];

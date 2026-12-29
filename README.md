@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (44 cases, headless browser)
+# gameplay regression suite (46 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -87,7 +87,7 @@ future paid ones — can be added without touching the engine:
 ```
 src/levels/
   level_1.js ... level_10.js  one file per level: name, platforms, hazards, texts
-  levels_manifest.js          LEVEL_PACKS: the "free" pack assembles LEVELS
+  levels_manifest.js          LEVEL_PACKS: the "free" pack assembles LEVELS; SERIES_NAMES titles each series
 ```
 
 The engine (`ss_part3/4.js`) only knows the `LEVELS` array, which is filled
@@ -123,14 +123,18 @@ against the previous standing.
 
 ## Menus and records
 
-The title menu shows **one card per 10-stage series** — the range
-(`1-10`), the series number and the series' **latest total score** — so
-more series can be added later without crowding the menu. Clicking the
-card opens that series' **stage list** in its own page: each completed
-stage card shows the stage's latest standing score (trophy icon, red
-when negative) instead of the best time; the LEVELS buttons in the win
-and pause panels jump straight to the current series' list, and BACK
-returns to the title.
+The title menu shows **one card per 10-stage series** — the series
+**name** (`First Steps`), the range (`LEVELS 1-10`) and the series'
+**latest total score** — so more series can be added later without
+crowding the menu. Names live in `SERIES_NAMES` in
+`src/levels/levels_manifest.js` (one entry per 10-stage series, in
+order; a series without a name falls back to the plain range). Clicking
+the card opens that series' **stage list** in its own page, titled
+`LEVELS 1-10 · FIRST STEPS`: each completed stage card shows the
+stage's latest standing score (trophy icon, red when negative)
+instead of the best time; the LEVELS buttons in the win and pause
+panels jump straight to the current series' list, and BACK returns
+to the title.
 
 ## HUD, pause and screen edges
 
@@ -177,7 +181,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    44-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    46-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

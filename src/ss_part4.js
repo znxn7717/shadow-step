@@ -205,6 +205,7 @@ function exitGame(){
 /* ---------- menus: series cards on the title, stage list in its own panel ---------- */
 const SERIES=10; // stages per series — one title card per series keeps the menu compact
 function seriesRange(si){const a=si*SERIES;return {a,b:Math.min(LEVELS.length,a+SERIES)};}
+function seriesName(si){return SERIES_NAMES[si]||'';}
 function seriesScore(si){const {a,b}=seriesRange(si);let s=0;
   for(let k=a;k<b;k++)if(typeof G.scores[k]==='number')s+=G.scores[k];return s;}
 function scoreChip(v){ // trophy + latest standing score; red when negative
@@ -217,21 +218,21 @@ function buildPacks(){
   const grid=document.getElementById('packGrid'),done=lsGet('done',{});
   grid.innerHTML='';
   for(let si=0;si*SERIES<LEVELS.length;si++){
-    const {a,b}=seriesRange(si);
+    const {a,b}=seriesRange(si), nm=seriesName(si);
     let all=true;for(let k=a;k<b;k++)if(!done[k])all=false;
     const d=document.createElement('div');
     d.className='packCard'+(all?' done':'');
-    d.innerHTML='<div class="n">'+faNum(a+1)+'-'+faNum(b)+'</div>'+
-      '<div class="t">SERIES '+faNum(si+1)+' · '+faNum(b-a)+' LEVELS</div>'+
+    d.innerHTML='<div class="n">'+(nm||faNum(a+1)+'-'+faNum(b))+'</div>'+
+      '<div class="t">SERIES '+faNum(si+1)+' · LEVELS '+faNum(a+1)+'-'+faNum(b)+'</div>'+
       '<div class="b">'+scoreChip(seriesScore(si))+'</div>';
     d.onclick=()=>{ac();showLevels(si)};
     grid.appendChild(d);
   }
 }
 function showLevels(si){
-  const {a,b}=seriesRange(si);
+  const {a,b}=seriesRange(si), nm=seriesName(si);
   G.state='title'; // menu context: nothing to resume, Esc does nothing here
-  document.getElementById('levelsTitle').textContent='LEVELS '+faNum(a+1)+'-'+faNum(b);
+  document.getElementById('levelsTitle').textContent='LEVELS '+faNum(a+1)+'-'+faNum(b)+(nm?' · '+nm.toUpperCase():'');
   buildGrid(si);
   showPanel('levelsPanel');
 }
