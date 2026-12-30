@@ -1,7 +1,7 @@
 # server/schemas.py
-from pydantic import BaseModel, Field
-from typing import Dict, Optional
+from pydantic import BaseModel
+from typing import Dict
 
 class LayoutIn(BaseModel):
-    layout: Dict[str, ButtonGeom]        # <button id> -> geometry
-    ts: int = Field(ge=0)                # device timestamp of the change
+    layout: Dict[str, dict]        # <button id> -> geometry
+    ts: int                        # device timestamp of the change
