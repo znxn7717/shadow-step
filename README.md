@@ -72,7 +72,8 @@ scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
 # gameplay regression suite (104 cases, headless browser; reads the series 2 levels
-# from server/shadowstep.sqlite, so python3 is needed too)
+# from the encrypted server/shadowstep.sqlite, so python3 with the packages of
+# server/requirements.txt is needed too)
 scripts/run_web_tests.sh
 ```
 
@@ -218,10 +219,11 @@ default positions and sizes.
 
 ## Server: touch-layout sync and series 2 levels
 
-`server/` is a small FastAPI app on the encrypted SQLCipher runtime database;
-`create_all_tables()` adds any missing table at start-up, so deploying the sync
-needs no migration. The game uses five client endpoints, each behind the
-optional `X-API-Key` (`API_KEY` in `server/.env`):
+`server/` is a small FastAPI app on the SQLCipher-encrypted database
+`server/shadowstep.sqlite`, opened with `DB_PASSWORD` (`server/.env` wins over the
+committed `server/env.example`); `create_all_tables()` adds any missing table at
+start-up, so deploying the sync needs no migration. The game uses five client
+endpoints, each behind the optional `X-API-Key` (`API_KEY` in `server/.env`):
 
 | Endpoint | Purpose |
 |---|---|
