@@ -142,7 +142,12 @@ the card opens that series' **stage list** in its own page, titled
 stage's latest standing score (trophy icon, red when negative)
 instead of the best time; the LEVELS buttons in the win and pause
 panels jump straight to the current series' list, and BACK returns
-to the title.
+to the title. Both card kinds are flex columns that keep their
+content centered horizontally and vertically: every card of a row
+stretches to the tallest one (a wrapped series title or level name,
+which phones with enlarged WebView text produce), and the content
+stays on the stretched card's center (equal top/bottom padding)
+instead of sticking to its top.
 
 ## Responsive stage, HUD and screen edges
 
