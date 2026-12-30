@@ -35,8 +35,8 @@
   /* narrow stages (phones): drop the level name and the REC label so the row stays one line */
   #hud.narrow #hudLevel .lname{display:none;}
   #hud.narrow #hudRec span{display:none;}
-  /* pause button — web and touch alike (Esc still works) */
-  #btnPause{position:absolute;top:.55em;right:.55em;width:2.3em;height:2.3em;
+  /* pause button — web and touch alike (Esc still works); 10 px lower and further left than the corner, a quarter bigger */
+  #btnPause{position:absolute;top:calc(.55em + 10px);right:calc(.55em + 10px);width:2.875em;height:2.875em;
     pointer-events:auto;display:flex;align-items:center;justify-content:center;
     border-radius:50%;background:transparent;border:2px solid rgba(255,255,255,.5);
     color:rgba(255,255,255,.8);cursor:pointer;user-select:none;-webkit-user-select:none;
@@ -44,7 +44,7 @@
   #btnPause svg{width:46%;height:46%;color:#fff;pointer-events:none;}
   #btnPause:active{transform:scale(.93);background:rgba(255,255,255,.15);
     border-color:rgba(255,255,255,.85);}
-  #hud.narrow #btnPause{top:2.75em;}
+  #hud.narrow #btnPause{top:calc(2.75em + 10px);}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
@@ -158,6 +158,31 @@
   #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;}
   #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;display:none;}
   #tRec.show{display:flex;}
+  /* a saved layout sets left/top/width/height inline: the button centers sit at (left,top) */
+  #touch .tbtn.custom{transform:translate(-50%,-50%);right:auto;bottom:auto;}
+  #touch .tbtn.custom.pressed{transform:translate(-50%,-50%) scale(.93);}
+  .tbtn .hdl{display:none;position:absolute;right:-5px;bottom:-5px;width:14px;height:14px;
+    border:2px solid #fff;border-radius:3px;background:#000;touch-action:none;}
+
+  /* ---------- touch layout editor: offered on touch builds only ---------- */
+  .touchOnly{display:none;}
+  body.touch .touchOnly{display:inline-block;}
+  body.laying #hud{display:none;} /* the editor shows the bare frozen stage behind the buttons */
+  #touch.edit .tbtn,#touch.measure .tbtn{display:flex;} /* RECORD is editable even where the level hides it */
+  #touch.edit .tbtn{border-style:dashed;border-color:rgba(255,255,255,.85);}
+  #touch.edit .tbtn.sel{border-style:solid;outline:2px solid #fff;outline-offset:3px;}
+  #touch.edit .tbtn.sel .hdl{display:block;}
+  #layoutUI{position:absolute;top:0;left:0;right:0;z-index:6;display:none;pointer-events:none;
+    text-align:center;padding:.55em .5em .7em;font-size:var(--menu,16px);color:#fff;
+    background:rgba(0,0,0,.6);}
+  #layoutUI.show{display:block;}
+  #layoutUI button{pointer-events:auto;}
+  #layoutUI .layTitle{font-weight:900;font-size:1.1em;letter-spacing:.08em;}
+  #layoutUI .layHint{font-size:.72em;color:var(--dim);}
+  #layoutUI .layRow{display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;align-items:center;
+    margin-top:.35em;font-size:.9em;}
+  #layoutUI button:disabled{opacity:.35;pointer-events:none;}
+  #laySel{min-width:7em;color:var(--dim);}
 </style>
 </head>
 <body>
@@ -203,6 +228,19 @@
     <div class="tbtn" id="tJump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></div>
     <div class="tbtn" id="tRec"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/></svg></div>
   </div>
+  <!-- layout editor: the frozen stage with the touch buttons above, this bar on top -->
+  <div id="layoutUI">
+    <div class="layTitle">CUSTOMIZE BUTTONS</div>
+    <div class="layHint">Drag a button to move it &#183; drag its corner or pinch to resize</div>
+    <div class="layRow">
+      <span id="laySel">Tap a button to select it</span>
+      <button class="btnTiny" id="btnLaySm" disabled title="Smaller"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button class="btnTiny" id="btnLayLg" disabled title="Bigger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button class="btnSub" id="btnLaySave">SAVE</button>
+      <button class="btnSub" id="btnLayReset">RESET</button>
+      <button class="btnTiny" id="btnLayBack">&#8592; BACK</button>
+    </div>
+  </div>
 
   <div class="panel show" id="titleScreen">
     <div class="card">
@@ -236,6 +274,7 @@
           &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
         </div>
         <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
+        <button class="btnTiny touchOnly" id="btnLayoutTitle">CUSTOMIZE BUTTONS</button><br>
         <button class="btnTiny" id="btnExitTitle">EXIT</button>
       </div>
     </div>
@@ -271,7 +310,8 @@
       <button class="btnMain" id="btnResume">RESUME</button><br>
       <button class="btnSub" id="btnRestartP">RESTART LEVEL</button>
       <button class="btnSub" id="btnLevelsP">LEVELS</button><br>
-      <button class="btnTiny" id="btnMuteP">Sound: ON</button><br>
+      <button class="btnTiny" id="btnMuteP">Sound: ON</button>
+      <button class="btnTiny touchOnly" id="btnLayoutP">CUSTOMIZE BUTTONS</button><br>
       <button class="btnTiny" id="btnExitP">EXIT</button>
     </div>
   </div>

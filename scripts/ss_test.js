@@ -214,5 +214,91 @@
   T('pause-levels-opens-list',()=>{startLevel(0);pause();document.getElementById('btnLevelsP').dispatchEvent(new Event('click'));
     const ok=document.getElementById('levelsPanel').classList.contains('show');showTitle();return ok;});
 
+  // --- pause button: 10 px lower and further left than the HUD corner, a quarter bigger ---
+  T('pause-btn-lower-left-bigger',()=>{const cs=getComputedStyle(document.getElementById('btnPause')),hud=document.getElementById('hud'),
+    fs=parseFloat(getComputedStyle(hud).fontSize),row=hud.classList.contains('narrow')?2.75:.55;
+    return Math.abs(parseFloat(cs.top)-(row*fs+10))<.5&&Math.abs(parseFloat(cs.right)-(.55*fs+10))<.5&&
+      Math.abs(parseFloat(cs.width)-2.875*fs)<.5&&Math.abs(parseFloat(cs.height)-2.875*fs)<.5;});
+
+  // --- touch layout editor (a menu option on touch builds only): defaults = the CSS; drag/resize every button; cache + server; reset ---
+  const wasTouch=touchUI.classList.contains('on');touchUI.classList.add('on');fit(); // headless: pretend a touch device
+  const tb=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight,
+    w:r.width,l:r.left,t:r.top,rt:r.right,b:r.bottom};};
+  const PE=(el,t,id,x,y)=>el.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+  const syncThen=v=>({then:f=>syncThen(f(v)),catch:()=>syncThen(v)}); // a promise that settles at once: the sync logic stays testable
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b); // the cache is read back as a fresh object: compare by value
+  const mockApi=res=>{const calls=[],real=window.fetch;SS_API='https://ss.example';SS_API_KEY='k1'; // fake server answers, at once
+    window.fetch=(u,o)=>{calls.push([u,o.method,o.headers&&o.headers['X-API-Key'],o.body]);return syncThen({ok:true,json:()=>res});};
+    return {calls,done:()=>{window.fetch=real;SS_API='';SS_API_KEY='';}};};
+  T('layout-option-touch-only',()=>{const b=document.getElementById('btnLayoutP'),off=getComputedStyle(b).display;
+    document.body.classList.add('touch');const on=getComputedStyle(b).display;
+    document.body.classList.toggle('touch',TOUCH);return off==='none'&&on==='inline-block';});
+  T('layout-defaults-are-the-css',()=>isDefaultLayout(layoutDefault())&&
+    LAY_IDS.every(i=>{const r=tb(i),d=layoutDefault()[i];return Math.abs(r.x-d.x)<1e-3&&Math.abs(r.y-d.y)<1e-3&&Math.abs(r.w-DEF[i].w)<.5;})&&
+    LAY_IDS.every(i=>!document.getElementById(i).classList.contains('custom')));
+  T('layout-editor-freezes-the-stage',()=>{startLevel(0);pause();document.getElementById('btnLayoutP').onclick();
+    const ok=G.state==='layout'&&touchUI.classList.contains('edit')&&document.getElementById('layoutUI').classList.contains('show')&&
+      getComputedStyle(document.getElementById('hud')).display==='none'&&getComputedStyle(document.getElementById('tRec')).display==='flex'&&
+      document.getElementById('btnLaySm').disabled;
+    for(let i=0;i<5;i++)simulate(1e6+i*20);return ok&&G.t===0&&P.alive;});
+  T('layout-drag-moves-a-button',()=>{const d=Object.assign({},layoutWork.tLeft),el=document.getElementById('tLeft'),r=tb('tLeft'),x=r.x*innerWidth,y=r.y*innerHeight,
+    rest=JSON.stringify([layoutWork.tRight,layoutWork.tJump,layoutWork.tRec]);
+    el.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));el.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true})); // game input stays inert here
+    PE(el,'pointerdown',1,x,y);PE(el,'pointermove',1,x+80,y-40);PE(el,'pointerup',1,x+80,y-40);
+    const n=layoutWork.tLeft,c=tb('tLeft');
+    return layoutSel==='tLeft'&&!document.getElementById('btnLaySm').disabled&&Math.abs(n.x-(d.x+80/innerWidth))<1e-9&&Math.abs(n.y-(d.y-40/innerHeight))<1e-9&&
+      Math.abs(c.x-n.x)<1e-4&&Math.abs(c.y-n.y)<1e-4&&rest===JSON.stringify([layoutWork.tRight,layoutWork.tJump,layoutWork.tRec])&&!keys.left;});
+  T('layout-resize-toolbar-and-handle',()=>{document.getElementById('btnLayLg').onclick();const s1=layoutWork.tLeft.s,el=document.getElementById('tLeft'),
+    c=tb('tLeft'),hd=el.querySelector('.hdl'),R=45;
+    PE(hd,'pointerdown',2,c.x*innerWidth+20,c.y*innerHeight+20); // corner handle: its distance to the center (on the diagonal) is the new radius
+    PE(hd,'pointermove',2,c.x*innerWidth+R,c.y*innerHeight+R);PE(hd,'pointerup',2,0,0);
+    return Math.abs(s1-1.1)<1e-9&&getComputedStyle(hd).display==='block'&&Math.abs(layoutWork.tLeft.s-2*R/DEF.tLeft.w)<1e-3&&
+      Math.abs(tb('tLeft').w-2*R)<.5&&document.getElementById('laySel').textContent===('LEFT \u00b7 '+Math.round(layoutWork.tLeft.s*100)+'%');});
+  T('layout-pinch-resizes',()=>{const el=document.getElementById('tLeft'),c=tb('tLeft'),x=c.x*innerWidth,y=c.y*innerHeight,s0=layoutWork.tLeft.s;
+    PE(el,'pointerdown',3,x-20,y);PE(el,'pointerdown',4,x+20,y);PE(el,'pointermove',3,x-30,y);PE(el,'pointermove',4,x+30,y);
+    PE(el,'pointerup',3,x-30,y);PE(el,'pointerup',4,x+30,y);
+    return Math.abs(layoutWork.tLeft.s-s0*1.5)<1e-9&&el._p.size===0&&el._d===null&&el._z===null;});
+  T('layout-keeps-buttons-on-stage',()=>{const j=layoutWork.tJump;j.x=-5;j.y=5;j.s=LAY_MAX;clampBtn('tJump');applyLayout();const r=tb('tJump');
+    const ok=r.l>=-.5&&r.t>=-.5&&r.rt<=innerWidth+.5&&r.b<=innerHeight+.5&&j.s===LAY_MAX,x=j.x,y=j.y;
+    setBtnSize('tJump',99);return ok&&j.s===LAY_MAX&&j.x===x&&j.y===y;});
+  T('layout-save-cache-and-server',()=>{const m=mockApi({device_id:'x',layout:null,ts:0});try{
+    document.getElementById('btnLaySave').onclick();
+    const L=lsGet('tlayout'),sent=m.calls[0]&&JSON.parse(m.calls[0][3]);
+    return G.state==='pause'&&document.getElementById('pausePanel').classList.contains('show')&&!touchUI.classList.contains('edit')&&
+      !document.getElementById('layoutUI').classList.contains('show')&&getComputedStyle(document.getElementById('hud')).display!=='none'&&
+      m.calls.length===1&&m.calls[0][1]==='PUT'&&m.calls[0][2]==='k1'&&String(m.calls[0][0]).endsWith('/api/layout/'+lsGet('tdev'))&&
+      L.b&&L.ts>0&&same(layoutCur,L.b)&&sent.ts===L.ts&&sent.layout.tJump.s===LAY_MAX&&Math.abs(sent.layout.tLeft.x-L.b.tLeft.x)<1e-9&&
+      Math.abs(tb('tLeft').w-DEF.tLeft.w*L.b.tLeft.s)<.5;}finally{m.done();}});
+  T('layout-cache-restores-without-server',()=>{const L=lsGet('tlayout');layoutCur=null;applyLayout(); // a new session without a server: the cache alone restores the layout
+    const bare=Math.abs(tb('tJump').w-DEF.tJump.w)<.5;layoutInit();
+    return bare&&apiBase()===''&&same(layoutCur,L.b)&&Math.abs(tb('tJump').w-DEF.tJump.w*LAY_MAX)<.5;});
+  T('layout-sync-server-newer-wins',()=>{lsSet('tlayout',{ts:1,b:layoutDefault()});const m=mockApi({device_id:'x',layout:{tJump:{x:.5,y:.5,s:1.1}},ts:5});try{
+    layoutInit();const L=lsGet('tlayout');return L.ts===5&&L.b.tJump.s===1.1&&same(layoutCur,L.b)&&m.calls.length===1&&m.calls[0][0].endsWith('/api/layout/'+lsGet('tdev'))&&
+      Math.abs(tb('tJump').w-DEF.tJump.w*1.1)<.5;}finally{m.done();}});
+  T('layout-sync-offline-edit-reuploads',()=>{const b=layoutDefault();b.tJump.s=1.4;lsSet('tlayout',{ts:9,b});const m=mockApi({device_id:'x',layout:null,ts:0});try{
+    layoutInit();const put=m.calls.find(c=>c[1]==='PUT'),sent=JSON.parse(put[3]);return m.calls.length===2&&sent.ts===9&&sent.layout.tJump.s===1.4&&put[2]==='k1'&&same(layoutCur,lsGet('tlayout').b);}finally{m.done();}});
+  T('layout-sync-reset-offline-deletes',()=>{lsSet('tlayout',{ts:9,b:null});const m=mockApi({device_id:'x',layout:{tJump:{x:.5,y:.5,s:2}},ts:3});try{
+    layoutInit();return layoutCur===null&&m.calls.length===2&&m.calls[1][1]==='DELETE'&&lsGet('tlayout').b===null&&Math.abs(tb('tJump').w-DEF.tJump.w)<.5;}finally{m.done();}});
+  T('layout-sync-skipped-without-server',()=>{const real=window.fetch;let n=0;window.fetch=()=>{n++;return Promise.resolve({ok:false})};try{
+    return apiBase()===''&&apiFetch('/api/layout/x') instanceof Promise&&n===0;}finally{window.fetch=real;}});
+  T('layout-reset-default',()=>{enterLayout('pause');const m=mockApi({device_id:'x',layout:null,ts:0});try{
+    document.getElementById('btnLayReset').onclick();
+    return G.state==='layout'&&isDefaultLayout(layoutWork)&&lsGet('tlayout').b===null&&lsGet('tlayout').ts>0&&layoutCur===null&&m.calls[0][1]==='DELETE'&&
+      LAY_IDS.every(i=>Math.abs(tb(i).w-DEF[i].w)<.5);}finally{m.done();}});
+  T('layout-back-cancels-edits',()=>{layoutWork.tJump.s=2;applyLayout();document.getElementById('btnLayBack').onclick();
+    return G.state==='pause'&&document.getElementById('pausePanel').classList.contains('show')&&!touchUI.classList.contains('edit')&&
+      Math.abs(tb('tJump').w-DEF.tJump.w)<.5;});
+  T('layout-back-keeps-saved-layout',()=>{layoutCur={tJump:{x:.5,y:.5,s:1.5}};const saved=JSON.stringify(layoutCur);enterLayout('pause');
+    layoutWork.tJump.s=2.5;layoutWork.tJump.x=.3;applyLayout();document.getElementById('btnLayBack').onclick();
+    const ok=saved===JSON.stringify(layoutCur)&&Math.abs(tb('tJump').w-DEF.tJump.w*1.5)<.5;layoutCur=null;applyLayout();return ok;});
+  T('layout-partial-layout-fills-defaults',()=>{layoutCur={tJump:{x:.5,y:.5,s:2}};applyLayout();
+    const ok=Math.abs(tb('tJump').w-DEF.tJump.w*2)<.5&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5&&!document.getElementById('tLeft').classList.contains('custom');
+    layoutCur=null;applyLayout();return ok;});
+  T('layout-from-title-preview-and-back',()=>{showTitle();const lv=G.lv;document.getElementById('btnLayoutTitle').onclick();
+    const ok=G.state==='layout'&&G.lv===lv&&P.alive&&P.x===LEVELS[lv].spawn[0]&&G.t===0&&G.introT>=INTRO_END&&!document.getElementById('titleScreen').classList.contains('show');
+    layoutWork.tLeft.s=1.5;applyLayout();document.getElementById('btnLayBack').onclick();
+    return ok&&G.state==='title'&&document.getElementById('titleScreen').classList.contains('show')&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5;});
+  if(!wasTouch){touchUI.classList.remove('on');fit();} lsSet('tlayout',null);layoutCur=null;applyLayout();
+
   return R.join('\n');
 })()

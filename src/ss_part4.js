@@ -181,7 +181,7 @@ function drawSign(t){
 }
 /* level intro card: holds INTRO_HOLD s, then fades over INTRO_FADE s; the run starts only once it is fully gone */
 const INTRO_HOLD=1.6, INTRO_FADE=.4, INTRO_END=INTRO_HOLD+INTRO_FADE;
-const DIM=.7; // dark veil behind the intro card and the death message: 30% of the stage stays visible
+const DIM=.9; // dark veil behind the intro card and the death message: 10% of the stage stays visible
 function dimStage(a){ // whole canvas in device px, unaffected by the shake offset
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;
   ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
@@ -350,8 +350,9 @@ function render(){
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
     drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
-  if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
-  drawReadyIntro();
+  if(G.state!=='layout'){ // the layout editor shows the bare stage: no death veil, no intro card
+    if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
+    drawReadyIntro();}
   ctx.restore();
 }
 function drawTitleScene(){
@@ -375,6 +376,111 @@ function titlePos(t){
   return pos;
 }
 
+/* ---------- touch button layout: PUBG-style editor for size and position; cached, synced to the server ---------- */
+/* A layout is {<button id>:{x,y,s}}: x,y = the button center as a fraction of the stage, s = its size × the CSS default. */
+let SS_API='', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
+let layoutRec=null, layoutCur=null; // saved record {ts,b} (b=null: defaults restored at ts); the layout in use (null = CSS defaults)
+let layoutWork=null, layoutFrom='title', layoutSel=null; // editor: the layout being edited, the panel it opened from, the selected button
+let DEF={}; // default geometry per button, measured from the CSS by fit()
+const LAY_IDS=['tLeft','tRight','tJump','tRec'], LAY_NAME={tLeft:'LEFT',tRight:'RIGHT',tJump:'JUMP',tRec:'RECORD'};
+const LAY_MIN=.5, LAY_MAX=3;
+function measureDefaults(){ // the bare CSS layout of every button, as fractions of the stage
+  DEF={};if(!touchUI.classList.contains('on'))return;
+  touchUI.classList.add('measure');
+  for(const id of LAY_IDS){const el=document.getElementById(id);el.classList.remove('custom');el.style.cssText='';
+    const r=el.getBoundingClientRect();DEF[id]={x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight,w:r.width};}
+  touchUI.classList.remove('measure');
+}
+function layoutCopy(b){ // a private copy of every valid button, defaults for the rest
+  const o={};for(const id of LAY_IDS)o[id]=layoutOk(b&&b[id])?{x:b[id].x,y:b[id].y,s:b[id].s}:{x:DEF[id].x,y:DEF[id].y,s:1};return o;}
+const layoutDefault=()=>layoutCopy(null);
+function layoutOk(g){return !!g&&[g.x,g.y,g.s].every(n=>typeof n==='number'&&isFinite(n));}
+function isDefaultLayout(b){return !!b&&LAY_IDS.every(id=>{const g=b[id],d=DEF[id];return g&&d&&Math.abs(g.x-d.x)<1e-4&&Math.abs(g.y-d.y)<1e-4&&Math.abs(g.s-1)<1e-3});}
+function applyLayout(){
+  const b=G.state==='layout'?layoutWork:layoutCur;
+  for(const id of LAY_IDS){const el=document.getElementById(id),g=b&&layoutOk(b[id])?b[id]:null;
+    el.classList.toggle('custom',!!(g&&DEF[id]));el.style.cssText='';if(!g||!DEF[id])continue;
+    el.style.left=g.x*100+'%';el.style.top=g.y*100+'%';el.style.width=el.style.height=DEF[id].w*g.s+'px';}
+}
+function clampBtn(id){ // the whole button stays on the stage
+  const g=layoutWork[id],r=DEF[id].w*g.s/2;
+  g.x=clamp(g.x,r/innerWidth,1-r/innerWidth);g.y=clamp(g.y,r/innerHeight,1-r/innerHeight);
+}
+function setBtnSize(id,s){layoutWork[id].s=clamp(s,LAY_MIN,LAY_MAX);clampBtn(id);applyLayout();syncLayoutUI();}
+function syncLayoutUI(){
+  const g=layoutSel&&layoutWork&&layoutWork[layoutSel];
+  document.getElementById('laySel').textContent=g?LAY_NAME[layoutSel]+' · '+Math.round(g.s*100)+'%':'Tap a button to select it';
+  document.getElementById('btnLaySm').disabled=document.getElementById('btnLayLg').disabled=!g;
+  for(const id of LAY_IDS)document.getElementById(id).classList.toggle('sel',id===layoutSel);
+}
+/* the editor: the frozen stage behind the real buttons; layoutDone() returns to the panel it opened from */
+function enterLayout(from){
+  layoutFrom=from;layoutSel=null;
+  if(from==='title'){startLevel(G.lv);G.introT=INTRO_END;}else SFX.btn();
+  G.state='layout';G.shake=0;hidePanels();hideMsg();hideHint();
+  layoutWork=layoutCopy(layoutCur);
+  document.body.classList.add('laying');document.getElementById('layoutUI').classList.add('show');
+  touchUI.classList.add('edit');applyLayout();syncLayoutUI();
+}
+function layoutDone(){
+  layoutSel=null;layoutWork=null;syncLayoutUI();
+  touchUI.classList.remove('edit');document.body.classList.remove('laying');
+  document.getElementById('layoutUI').classList.remove('show');hideHint();
+  if(layoutFrom==='pause'){G.state='pause';showPanel('pausePanel');}else showTitle();
+  applyLayout();
+}
+/* store: cache (ss_tlayout) + server; b=null = the CSS defaults */
+function layoutStore(b){b=b?layoutCopy(b):null;layoutRec={ts:Date.now(),b};layoutCur=b;lsSet('tlayout',layoutRec);layoutPush();}
+function layoutSave(){layoutStore(isDefaultLayout(layoutWork)?null:layoutWork);SFX.btn();layoutDone();}
+function layoutReset(){layoutWork=layoutDefault();applyLayout();syncLayoutUI();layoutStore(null);SFX.btn();showHint('Default buttons restored',1400);}
+function layoutDev(){ // random id per device, kept in the cache
+  let d=lsGet('tdev','');
+  if(!/^[A-Za-z0-9_-]{16,128}$/.test(d)){
+    try{d=[...crypto.getRandomValues(new Uint8Array(20))].map(v=>('0'+v.toString(16)).slice(-2)).join('')}
+    catch(e){d=Date.now().toString(16)+Math.random().toString(36).slice(2).padEnd(10,'0')+Math.random().toString(36).slice(2).padEnd(10,'0')}
+    lsSet('tdev',d);}
+  return d;
+}
+function apiBase(){return SS_API||(/^https?:$/.test(location.protocol)?location.origin:'');}
+function apiFetch(path,opt){ // best-effort: resolves null when offline, unconfigured or failing
+  const base=apiBase();if(!base)return Promise.resolve(null);
+  const o=Object.assign({},opt);o.headers=Object.assign({},opt&&opt.headers);if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
+  return fetch(base+path,o).then(r=>r.ok?r.json():null).catch(()=>null);
+}
+const layoutPath=()=>'/api/layout/'+layoutDev();
+function layoutPush(){ // upload the record in use (DELETE = back to the defaults)
+  const r=layoutRec;if(!r)return;
+  apiFetch(layoutPath(),r.b?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:r.b,ts:r.ts})}:{method:'DELETE'});
+}
+function layoutInit(){ // cache first, then reconcile with the server copy: the newer record wins
+  if(!touchUI.classList.contains('on'))return;
+  layoutRec=lsGet('tlayout',null);layoutCur=layoutRec&&typeof layoutRec.b==='object'?layoutRec.b:null;applyLayout();
+  apiFetch(layoutPath()).then(r=>{
+    if(!r)return;const s=r.layout&&typeof r.layout==='object'?r.layout:null,c=layoutRec;
+    if(s&&(!c||r.ts>c.ts)){layoutRec={ts:r.ts,b:s};layoutCur=s;lsSet('tlayout',layoutRec);if(G.state!=='layout')applyLayout();}
+    else if(c&&c.ts>(s?r.ts:0))layoutPush();}); // edited offline: re-upload the newer cache record
+}
+/* editor pointer input: drag = move, two fingers on a button = pinch-resize, the corner handle = resize */
+const ptr=e=>({x:e.clientX,y:e.clientY}),span=m=>{const v=[...m.values()];return Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)};
+function baseDrag(el,id){const p=[...el._p.values()][0],g=layoutWork[id];el._d={x0:g.x,y0:g.y,px:p.x,py:p.y};}
+for(const id of LAY_IDS){
+  const el=document.getElementById(id),hd=document.createElement('div');hd.className='hdl';el.appendChild(hd);
+  el.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();layoutSel=id;syncLayoutUI();
+    try{el.setPointerCapture(e.pointerId)}catch(err){}
+    (el._p||(el._p=new Map())).set(e.pointerId,ptr(e));el._z=null;el._d=null;
+    el._p.size===1?baseDrag(el,id):(el._z={d:span(el._p),s:layoutWork[id].s});});
+  el.addEventListener('pointermove',e=>{const m=el._p;if(G.state!=='layout'||!m||!m.has(e.pointerId))return;e.preventDefault();
+    m.set(e.pointerId,ptr(e));const p=[...m.values()].pop(),g=layoutWork[id];
+    if(m.size>=2&&el._z)setBtnSize(id,el._z.s*span(m)/el._z.d);
+    else if(el._d){g.x=el._d.x0+(p.x-el._d.px)/innerWidth;g.y=el._d.y0+(p.y-el._d.py)/innerHeight;clampBtn(id);applyLayout();}});
+  const up=e=>{const m=el._p;if(!m||!m.has(e.pointerId))return;m.delete(e.pointerId);el._z=null;el._d=null;if(m.size===1)baseDrag(el,id);};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+  const pull=e=>{const g=layoutWork[id];setBtnSize(id,2*Math.hypot(e.clientX-g.x*innerWidth,e.clientY-g.y*innerHeight)/Math.SQRT2/DEF[id].w);};
+  hd.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();e.stopPropagation();hd._on=true;try{hd.setPointerCapture(e.pointerId)}catch(err){}pull(e);});
+  hd.addEventListener('pointermove',e=>{if(hd._on){e.preventDefault();pull(e);}});
+  const done=()=>hd._on=false;hd.addEventListener('pointerup',done);hd.addEventListener('pointercancel',done);hd.addEventListener('lostpointercapture',done);
+}
+
 /* ---------- stage fitting ---------- */
 /* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
    bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
@@ -395,8 +501,10 @@ function fit(){
   hud.classList.toggle('narrow',vw<760);
   document.documentElement.style.setProperty('--menu',
     clamp(12,Math.min(16*Math.max(1,K),vh/42,vw/27),22)+'px');
+  measureDefaults();applyLayout(); // touch buttons: re-measure the CSS defaults, re-apply the layout in use
 }
 addEventListener('resize',fit);fit();
+layoutInit();
 
 /* ---------- wire buttons ---------- */
 document.getElementById('btnPlay').onclick=()=>{ac();startLevel(0);};
@@ -411,6 +519,14 @@ document.getElementById('btnMuteTitle').onclick=()=>toggleMute();
 document.getElementById('btnMuteP').onclick=()=>toggleMute();
 document.getElementById('btnExitP').onclick=()=>exitGame();
 document.getElementById('btnExitTitle').onclick=()=>exitGame();
+/* touch layout editor (touch builds only) */
+document.getElementById('btnLayoutTitle').onclick=()=>{ac();enterLayout('title')};
+document.getElementById('btnLayoutP').onclick=()=>{ac();enterLayout('pause')};
+document.getElementById('btnLaySave').onclick=()=>layoutSave();
+document.getElementById('btnLayReset').onclick=()=>layoutReset();
+document.getElementById('btnLayBack').onclick=()=>{SFX.btn();layoutDone();};
+document.getElementById('btnLaySm').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s-.1);
+document.getElementById('btnLayLg').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s+.1);
 
 syncMuteBtns();
 showTitle();

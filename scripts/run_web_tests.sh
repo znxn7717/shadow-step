@@ -1,5 +1,5 @@
 #!/bin/bash
-# Headless browser smoke-test: run the 46-case gameplay suite against dist/shadow-step.html.
+# Headless browser smoke-test: run the 95-case gameplay suite against dist/shadow-step.html.
 # Requires: node, agent-browser (or any headless Chrome CLI able to `open`/`eval` a file URL).
 set -e
 cd "$(dirname "$0")/.."

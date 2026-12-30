@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import uuid
@@ -11,14 +12,14 @@ import httpx
 from dotenv import load_dotenv
 from eth_account import Account
 from eth_utils import keccak
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from db import get_db, create_all_tables, config_get, series_content
-from models import Order
-from schemas import OrderCreate, OrderOut, OrderStatus, Purchases, ReferralLink, OrderAdmin, ReferrerTotal
+from models import Order, Layout
+from schemas import OrderCreate, OrderOut, OrderStatus, Purchases, ReferralLink, OrderAdmin, ReferrerTotal, LayoutIn, LayoutOut
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(funcName)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -179,6 +180,44 @@ def purchases(device_id: str, db: Session = Depends(get_db)):
     paid = db.query(Order).filter(Order.device_id == device_id, Order.status == 'paid').all()
     series = sorted({int(o.series) for o in paid})
     return Purchases(device_id=device_id, series=series, content={str(s): series_content(s) for s in series})
+
+
+DEVICE_ID = Path(min_length=16, max_length=128, pattern=r'^[A-Za-z0-9_-]+$')
+
+
+def layout_out(device_id: str, row) -> LayoutOut:
+    return LayoutOut(device_id=device_id, layout=json.loads(row.layout) if row else None, ts=row.ts if row else 0)
+
+
+@app.get('/api/layout/{device_id}', response_model=LayoutOut, dependencies=[Depends(require_client_key)])
+def get_layout(device_id: str = DEVICE_ID, db: Session = Depends(get_db)):
+    """The touch-button layout the device saved (None = the game's default buttons)."""
+    return layout_out(device_id, db.query(Layout).filter(Layout.device_id == device_id).first())
+
+
+@app.put('/api/layout/{device_id}', response_model=LayoutOut, dependencies=[Depends(require_client_key)])
+def put_layout(body: LayoutIn, device_id: str = DEVICE_ID, db: Session = Depends(get_db)):
+    """Save the device's layout; an older record (lower ts) never overwrites a newer one."""
+    if not all(re.fullmatch(r'[A-Za-z]{1,8}', k) for k in body.layout):
+        raise HTTPException(status_code=422, detail='unknown button id')
+    row = db.query(Layout).filter(Layout.device_id == device_id).first()
+    if row and row.ts > body.ts:
+        return layout_out(device_id, row)
+    if not row:
+        row = Layout(device_id=device_id)
+        db.add(row)
+    row.layout = json.dumps(body.model_dump()['layout'])
+    row.ts = body.ts
+    db.commit()
+    db.refresh(row)
+    return layout_out(device_id, row)
+
+
+@app.delete('/api/layout/{device_id}', status_code=204, dependencies=[Depends(require_client_key)])
+def delete_layout(device_id: str = DEVICE_ID, db: Session = Depends(get_db)):
+    """Back to the default buttons: forget the device's layout."""
+    db.query(Layout).filter(Layout.device_id == device_id).delete()
+    db.commit()
 
 
 @app.get('/api/referral', response_model=ReferralLink, dependencies=[Depends(require_client_key)])

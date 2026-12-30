@@ -48,25 +48,28 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const m=KEYMAP[e.code];
   if(m==='jump'&&P&&P.vy<0)P.vy*=.45; // variable jump height: release early = short hop
   if(m)keys[m]=false;});
-/* touch */
+/* touch: touch builds show the movement buttons and their layout editor */
+const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;
 const touchUI=document.getElementById('touch');
 function bindT(id,fn){
   const el=document.getElementById(id);
-  const on=e=>{e.preventDefault();el.classList.add('pressed');fn(true)};
-  const off=e=>{e.preventDefault();el.classList.remove('pressed');fn(false)};
+  const on=e=>{if(G.state==='layout')return;e.preventDefault();el.classList.add('pressed');fn(true)}; // inert in the layout editor
+  const off=e=>{if(G.state==='layout')return;e.preventDefault();el.classList.remove('pressed');fn(false)};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off);
   el.addEventListener('touchcancel',off);el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);
   el.addEventListener('mouseleave',()=>{if(el.classList.contains('pressed')){el.classList.remove('pressed');fn(false)}});
 }
 bindT('tLeft',v=>keys.left=v); bindT('tRight',v=>keys.right=v);
 bindT('tJump',v=>{keys.jump=v; if(v){jumpPressed=true;anyKeyStart=true;} else if(P&&P.vy<0)P.vy*=.45;});
-document.getElementById('tRec').addEventListener('touchstart',e=>{e.preventDefault();recPressed=true;},{passive:false});
-document.getElementById('tRec').addEventListener('mousedown',e=>{e.preventDefault();recPressed=true;});
+const recOn=e=>{if(G.state!=='layout'){e.preventDefault();recPressed=true;}};
+document.getElementById('tRec').addEventListener('touchstart',recOn,{passive:false});
+document.getElementById('tRec').addEventListener('mousedown',recOn);
 // pause button: visible on web and touch alike (Esc still toggles too)
 const btnPause=document.getElementById('btnPause');
 btnPause.addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():(G.state==='pause'&&resume());},{passive:false});
 btnPause.addEventListener('click',()=>{G.state==='play'?pause():(G.state==='pause'&&resume());});
-if('ontouchstart' in window || navigator.maxTouchPoints>0) touchUI.classList.add('on');
+if(TOUCH)touchUI.classList.add('on');
+document.body.classList.toggle('touch',TOUCH); // the layout editor is a menu option on touch builds only
 
 /* ---------- quips ---------- */
 const QUIPS_DIE=[

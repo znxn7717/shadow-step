@@ -35,8 +35,8 @@
   /* narrow stages (phones): drop the level name and the REC label so the row stays one line */
   #hud.narrow #hudLevel .lname{display:none;}
   #hud.narrow #hudRec span{display:none;}
-  /* pause button — web and touch alike (Esc still works) */
-  #btnPause{position:absolute;top:.55em;right:.55em;width:2.3em;height:2.3em;
+  /* pause button — web and touch alike (Esc still works); 10 px lower and further left than the corner, a quarter bigger */
+  #btnPause{position:absolute;top:calc(.55em + 10px);right:calc(.55em + 10px);width:2.875em;height:2.875em;
     pointer-events:auto;display:flex;align-items:center;justify-content:center;
     border-radius:50%;background:transparent;border:2px solid rgba(255,255,255,.5);
     color:rgba(255,255,255,.8);cursor:pointer;user-select:none;-webkit-user-select:none;
@@ -44,7 +44,7 @@
   #btnPause svg{width:46%;height:46%;color:#fff;pointer-events:none;}
   #btnPause:active{transform:scale(.93);background:rgba(255,255,255,.15);
     border-color:rgba(255,255,255,.85);}
-  #hud.narrow #btnPause{top:2.75em;}
+  #hud.narrow #btnPause{top:calc(2.75em + 10px);}
 
   /* big center message (death) */
   #msg{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%) scale(.6);
@@ -158,6 +158,31 @@
   #tJump{right:2.6%;bottom:7%;width:4.4em;height:4.4em;}
   #tRec{right:calc(2.6% + 5.2em);bottom:9%;width:3em;height:3em;display:none;}
   #tRec.show{display:flex;}
+  /* a saved layout sets left/top/width/height inline: the button centers sit at (left,top) */
+  #touch .tbtn.custom{transform:translate(-50%,-50%);right:auto;bottom:auto;}
+  #touch .tbtn.custom.pressed{transform:translate(-50%,-50%) scale(.93);}
+  .tbtn .hdl{display:none;position:absolute;right:-5px;bottom:-5px;width:14px;height:14px;
+    border:2px solid #fff;border-radius:3px;background:#000;touch-action:none;}
+
+  /* ---------- touch layout editor: offered on touch builds only ---------- */
+  .touchOnly{display:none;}
+  body.touch .touchOnly{display:inline-block;}
+  body.laying #hud{display:none;} /* the editor shows the bare frozen stage behind the buttons */
+  #touch.edit .tbtn,#touch.measure .tbtn{display:flex;} /* RECORD is editable even where the level hides it */
+  #touch.edit .tbtn{border-style:dashed;border-color:rgba(255,255,255,.85);}
+  #touch.edit .tbtn.sel{border-style:solid;outline:2px solid #fff;outline-offset:3px;}
+  #touch.edit .tbtn.sel .hdl{display:block;}
+  #layoutUI{position:absolute;top:0;left:0;right:0;z-index:6;display:none;pointer-events:none;
+    text-align:center;padding:.55em .5em .7em;font-size:var(--menu,16px);color:#fff;
+    background:rgba(0,0,0,.6);}
+  #layoutUI.show{display:block;}
+  #layoutUI button{pointer-events:auto;}
+  #layoutUI .layTitle{font-weight:900;font-size:1.1em;letter-spacing:.08em;}
+  #layoutUI .layHint{font-size:.72em;color:var(--dim);}
+  #layoutUI .layRow{display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;align-items:center;
+    margin-top:.35em;font-size:.9em;}
+  #layoutUI button:disabled{opacity:.35;pointer-events:none;}
+  #laySel{min-width:7em;color:var(--dim);}
 </style>
 </head>
 <body>
@@ -203,6 +228,19 @@
     <div class="tbtn" id="tJump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg></div>
     <div class="tbtn" id="tRec"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/></svg></div>
   </div>
+  <!-- layout editor: the frozen stage with the touch buttons above, this bar on top -->
+  <div id="layoutUI">
+    <div class="layTitle">CUSTOMIZE BUTTONS</div>
+    <div class="layHint">Drag a button to move it &#183; drag its corner or pinch to resize</div>
+    <div class="layRow">
+      <span id="laySel">Tap a button to select it</span>
+      <button class="btnTiny" id="btnLaySm" disabled title="Smaller"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button class="btnTiny" id="btnLayLg" disabled title="Bigger"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button class="btnSub" id="btnLaySave">SAVE</button>
+      <button class="btnSub" id="btnLayReset">RESET</button>
+      <button class="btnTiny" id="btnLayBack">&#8592; BACK</button>
+    </div>
+  </div>
 
   <div class="panel show" id="titleScreen">
     <div class="card">
@@ -236,6 +274,7 @@
           &nbsp;•&nbsp; Sound: <span class="kbd">M</span><br>
         </div>
         <button class="btnTiny" id="btnMuteTitle">Sound: ON</button>
+        <button class="btnTiny touchOnly" id="btnLayoutTitle">CUSTOMIZE BUTTONS</button><br>
         <button class="btnTiny" id="btnExitTitle">EXIT</button>
       </div>
     </div>
@@ -271,7 +310,8 @@
       <button class="btnMain" id="btnResume">RESUME</button><br>
       <button class="btnSub" id="btnRestartP">RESTART LEVEL</button>
       <button class="btnSub" id="btnLevelsP">LEVELS</button><br>
-      <button class="btnTiny" id="btnMuteP">Sound: ON</button><br>
+      <button class="btnTiny" id="btnMuteP">Sound: ON</button>
+      <button class="btnTiny touchOnly" id="btnLayoutP">CUSTOMIZE BUTTONS</button><br>
       <button class="btnTiny" id="btnExitP">EXIT</button>
     </div>
   </div>
@@ -328,25 +368,28 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const m=KEYMAP[e.code];
   if(m==='jump'&&P&&P.vy<0)P.vy*=.45; // variable jump height: release early = short hop
   if(m)keys[m]=false;});
-/* touch */
+/* touch: touch builds show the movement buttons and their layout editor */
+const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;
 const touchUI=document.getElementById('touch');
 function bindT(id,fn){
   const el=document.getElementById(id);
-  const on=e=>{e.preventDefault();el.classList.add('pressed');fn(true)};
-  const off=e=>{e.preventDefault();el.classList.remove('pressed');fn(false)};
+  const on=e=>{if(G.state==='layout')return;e.preventDefault();el.classList.add('pressed');fn(true)}; // inert in the layout editor
+  const off=e=>{if(G.state==='layout')return;e.preventDefault();el.classList.remove('pressed');fn(false)};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off);
   el.addEventListener('touchcancel',off);el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);
   el.addEventListener('mouseleave',()=>{if(el.classList.contains('pressed')){el.classList.remove('pressed');fn(false)}});
 }
 bindT('tLeft',v=>keys.left=v); bindT('tRight',v=>keys.right=v);
 bindT('tJump',v=>{keys.jump=v; if(v){jumpPressed=true;anyKeyStart=true;} else if(P&&P.vy<0)P.vy*=.45;});
-document.getElementById('tRec').addEventListener('touchstart',e=>{e.preventDefault();recPressed=true;},{passive:false});
-document.getElementById('tRec').addEventListener('mousedown',e=>{e.preventDefault();recPressed=true;});
+const recOn=e=>{if(G.state!=='layout'){e.preventDefault();recPressed=true;}};
+document.getElementById('tRec').addEventListener('touchstart',recOn,{passive:false});
+document.getElementById('tRec').addEventListener('mousedown',recOn);
 // pause button: visible on web and touch alike (Esc still toggles too)
 const btnPause=document.getElementById('btnPause');
 btnPause.addEventListener('touchstart',e=>{e.preventDefault();G.state==='play'?pause():(G.state==='pause'&&resume());},{passive:false});
 btnPause.addEventListener('click',()=>{G.state==='play'?pause():(G.state==='pause'&&resume());});
-if('ontouchstart' in window || navigator.maxTouchPoints>0) touchUI.classList.add('on');
+if(TOUCH)touchUI.classList.add('on');
+document.body.classList.toggle('touch',TOUCH); // the layout editor is a menu option on touch builds only
 
 /* ---------- quips ---------- */
 const QUIPS_DIE=[
@@ -1329,8 +1372,9 @@ function render(){
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
     drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
-  if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
-  drawReadyIntro();
+  if(G.state!=='layout'){ // the layout editor shows the bare stage: no death veil, no intro card
+    if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
+    drawReadyIntro();}
   ctx.restore();
 }
 function drawTitleScene(){
@@ -1354,6 +1398,111 @@ function titlePos(t){
   return pos;
 }
 
+/* ---------- touch button layout: PUBG-style editor for size and position; cached, synced to the server ---------- */
+/* A layout is {<button id>:{x,y,s}}: x,y = the button center as a fraction of the stage, s = its size × the CSS default. */
+let SS_API='', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
+let layoutRec=null, layoutCur=null; // saved record {ts,b} (b=null: defaults restored at ts); the layout in use (null = CSS defaults)
+let layoutWork=null, layoutFrom='title', layoutSel=null; // editor: the layout being edited, the panel it opened from, the selected button
+let DEF={}; // default geometry per button, measured from the CSS by fit()
+const LAY_IDS=['tLeft','tRight','tJump','tRec'], LAY_NAME={tLeft:'LEFT',tRight:'RIGHT',tJump:'JUMP',tRec:'RECORD'};
+const LAY_MIN=.5, LAY_MAX=3;
+function measureDefaults(){ // the bare CSS layout of every button, as fractions of the stage
+  DEF={};if(!touchUI.classList.contains('on'))return;
+  touchUI.classList.add('measure');
+  for(const id of LAY_IDS){const el=document.getElementById(id);el.classList.remove('custom');el.style.cssText='';
+    const r=el.getBoundingClientRect();DEF[id]={x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight,w:r.width};}
+  touchUI.classList.remove('measure');
+}
+function layoutCopy(b){ // a private copy of every valid button, defaults for the rest
+  const o={};for(const id of LAY_IDS)o[id]=layoutOk(b&&b[id])?{x:b[id].x,y:b[id].y,s:b[id].s}:{x:DEF[id].x,y:DEF[id].y,s:1};return o;}
+const layoutDefault=()=>layoutCopy(null);
+function layoutOk(g){return !!g&&[g.x,g.y,g.s].every(n=>typeof n==='number'&&isFinite(n));}
+function isDefaultLayout(b){return !!b&&LAY_IDS.every(id=>{const g=b[id],d=DEF[id];return g&&d&&Math.abs(g.x-d.x)<1e-4&&Math.abs(g.y-d.y)<1e-4&&Math.abs(g.s-1)<1e-3});}
+function applyLayout(){
+  const b=G.state==='layout'?layoutWork:layoutCur;
+  for(const id of LAY_IDS){const el=document.getElementById(id),g=b&&layoutOk(b[id])?b[id]:null;
+    el.classList.toggle('custom',!!(g&&DEF[id]));el.style.cssText='';if(!g||!DEF[id])continue;
+    el.style.left=g.x*100+'%';el.style.top=g.y*100+'%';el.style.width=el.style.height=DEF[id].w*g.s+'px';}
+}
+function clampBtn(id){ // the whole button stays on the stage
+  const g=layoutWork[id],r=DEF[id].w*g.s/2;
+  g.x=clamp(g.x,r/innerWidth,1-r/innerWidth);g.y=clamp(g.y,r/innerHeight,1-r/innerHeight);
+}
+function setBtnSize(id,s){layoutWork[id].s=clamp(s,LAY_MIN,LAY_MAX);clampBtn(id);applyLayout();syncLayoutUI();}
+function syncLayoutUI(){
+  const g=layoutSel&&layoutWork&&layoutWork[layoutSel];
+  document.getElementById('laySel').textContent=g?LAY_NAME[layoutSel]+' · '+Math.round(g.s*100)+'%':'Tap a button to select it';
+  document.getElementById('btnLaySm').disabled=document.getElementById('btnLayLg').disabled=!g;
+  for(const id of LAY_IDS)document.getElementById(id).classList.toggle('sel',id===layoutSel);
+}
+/* the editor: the frozen stage behind the real buttons; layoutDone() returns to the panel it opened from */
+function enterLayout(from){
+  layoutFrom=from;layoutSel=null;
+  if(from==='title'){startLevel(G.lv);G.introT=INTRO_END;}else SFX.btn();
+  G.state='layout';G.shake=0;hidePanels();hideMsg();hideHint();
+  layoutWork=layoutCopy(layoutCur);
+  document.body.classList.add('laying');document.getElementById('layoutUI').classList.add('show');
+  touchUI.classList.add('edit');applyLayout();syncLayoutUI();
+}
+function layoutDone(){
+  layoutSel=null;layoutWork=null;syncLayoutUI();
+  touchUI.classList.remove('edit');document.body.classList.remove('laying');
+  document.getElementById('layoutUI').classList.remove('show');hideHint();
+  if(layoutFrom==='pause'){G.state='pause';showPanel('pausePanel');}else showTitle();
+  applyLayout();
+}
+/* store: cache (ss_tlayout) + server; b=null = the CSS defaults */
+function layoutStore(b){b=b?layoutCopy(b):null;layoutRec={ts:Date.now(),b};layoutCur=b;lsSet('tlayout',layoutRec);layoutPush();}
+function layoutSave(){layoutStore(isDefaultLayout(layoutWork)?null:layoutWork);SFX.btn();layoutDone();}
+function layoutReset(){layoutWork=layoutDefault();applyLayout();syncLayoutUI();layoutStore(null);SFX.btn();showHint('Default buttons restored',1400);}
+function layoutDev(){ // random id per device, kept in the cache
+  let d=lsGet('tdev','');
+  if(!/^[A-Za-z0-9_-]{16,128}$/.test(d)){
+    try{d=[...crypto.getRandomValues(new Uint8Array(20))].map(v=>('0'+v.toString(16)).slice(-2)).join('')}
+    catch(e){d=Date.now().toString(16)+Math.random().toString(36).slice(2).padEnd(10,'0')+Math.random().toString(36).slice(2).padEnd(10,'0')}
+    lsSet('tdev',d);}
+  return d;
+}
+function apiBase(){return SS_API||(/^https?:$/.test(location.protocol)?location.origin:'');}
+function apiFetch(path,opt){ // best-effort: resolves null when offline, unconfigured or failing
+  const base=apiBase();if(!base)return Promise.resolve(null);
+  const o=Object.assign({},opt);o.headers=Object.assign({},opt&&opt.headers);if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
+  return fetch(base+path,o).then(r=>r.ok?r.json():null).catch(()=>null);
+}
+const layoutPath=()=>'/api/layout/'+layoutDev();
+function layoutPush(){ // upload the record in use (DELETE = back to the defaults)
+  const r=layoutRec;if(!r)return;
+  apiFetch(layoutPath(),r.b?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:r.b,ts:r.ts})}:{method:'DELETE'});
+}
+function layoutInit(){ // cache first, then reconcile with the server copy: the newer record wins
+  if(!touchUI.classList.contains('on'))return;
+  layoutRec=lsGet('tlayout',null);layoutCur=layoutRec&&typeof layoutRec.b==='object'?layoutRec.b:null;applyLayout();
+  apiFetch(layoutPath()).then(r=>{
+    if(!r)return;const s=r.layout&&typeof r.layout==='object'?r.layout:null,c=layoutRec;
+    if(s&&(!c||r.ts>c.ts)){layoutRec={ts:r.ts,b:s};layoutCur=s;lsSet('tlayout',layoutRec);if(G.state!=='layout')applyLayout();}
+    else if(c&&c.ts>(s?r.ts:0))layoutPush();}); // edited offline: re-upload the newer cache record
+}
+/* editor pointer input: drag = move, two fingers on a button = pinch-resize, the corner handle = resize */
+const ptr=e=>({x:e.clientX,y:e.clientY}),span=m=>{const v=[...m.values()];return Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)};
+function baseDrag(el,id){const p=[...el._p.values()][0],g=layoutWork[id];el._d={x0:g.x,y0:g.y,px:p.x,py:p.y};}
+for(const id of LAY_IDS){
+  const el=document.getElementById(id),hd=document.createElement('div');hd.className='hdl';el.appendChild(hd);
+  el.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();layoutSel=id;syncLayoutUI();
+    try{el.setPointerCapture(e.pointerId)}catch(err){}
+    (el._p||(el._p=new Map())).set(e.pointerId,ptr(e));el._z=null;el._d=null;
+    el._p.size===1?baseDrag(el,id):(el._z={d:span(el._p),s:layoutWork[id].s});});
+  el.addEventListener('pointermove',e=>{const m=el._p;if(G.state!=='layout'||!m||!m.has(e.pointerId))return;e.preventDefault();
+    m.set(e.pointerId,ptr(e));const p=[...m.values()].pop(),g=layoutWork[id];
+    if(m.size>=2&&el._z)setBtnSize(id,el._z.s*span(m)/el._z.d);
+    else if(el._d){g.x=el._d.x0+(p.x-el._d.px)/innerWidth;g.y=el._d.y0+(p.y-el._d.py)/innerHeight;clampBtn(id);applyLayout();}});
+  const up=e=>{const m=el._p;if(!m||!m.has(e.pointerId))return;m.delete(e.pointerId);el._z=null;el._d=null;if(m.size===1)baseDrag(el,id);};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+  const pull=e=>{const g=layoutWork[id];setBtnSize(id,2*Math.hypot(e.clientX-g.x*innerWidth,e.clientY-g.y*innerHeight)/Math.SQRT2/DEF[id].w);};
+  hd.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();e.stopPropagation();hd._on=true;try{hd.setPointerCapture(e.pointerId)}catch(err){}pull(e);});
+  hd.addEventListener('pointermove',e=>{if(hd._on){e.preventDefault();pull(e);}});
+  const done=()=>hd._on=false;hd.addEventListener('pointerup',done);hd.addEventListener('pointercancel',done);hd.addEventListener('lostpointercapture',done);
+}
+
 /* ---------- stage fitting ---------- */
 /* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
    bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
@@ -1374,8 +1523,10 @@ function fit(){
   hud.classList.toggle('narrow',vw<760);
   document.documentElement.style.setProperty('--menu',
     clamp(12,Math.min(16*Math.max(1,K),vh/42,vw/27),22)+'px');
+  measureDefaults();applyLayout(); // touch buttons: re-measure the CSS defaults, re-apply the layout in use
 }
 addEventListener('resize',fit);fit();
+layoutInit();
 
 /* ---------- wire buttons ---------- */
 document.getElementById('btnPlay').onclick=()=>{ac();startLevel(0);};
@@ -1390,6 +1541,14 @@ document.getElementById('btnMuteTitle').onclick=()=>toggleMute();
 document.getElementById('btnMuteP').onclick=()=>toggleMute();
 document.getElementById('btnExitP').onclick=()=>exitGame();
 document.getElementById('btnExitTitle').onclick=()=>exitGame();
+/* touch layout editor (touch builds only) */
+document.getElementById('btnLayoutTitle').onclick=()=>{ac();enterLayout('title')};
+document.getElementById('btnLayoutP').onclick=()=>{ac();enterLayout('pause')};
+document.getElementById('btnLaySave').onclick=()=>layoutSave();
+document.getElementById('btnLayReset').onclick=()=>layoutReset();
+document.getElementById('btnLayBack').onclick=()=>{SFX.btn();layoutDone();};
+document.getElementById('btnLaySm').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s-.1);
+document.getElementById('btnLayLg').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s+.1);
 
 syncMuteBtns();
 showTitle();

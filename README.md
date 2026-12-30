@@ -29,8 +29,9 @@ one file per level in `src/levels/`, assembled by
 ## Play (browser)
 
 Open `dist/shadow-step.html` in any browser — that's the whole game. It is
-fully offline with no server dependency; host the single file anywhere you
-like (GitHub Pages, any static host).
+fully offline: nothing in the game depends on a server (only the optional
+touch-button layout sync ever calls one — see "Server"), so host the single
+file anywhere you like (GitHub Pages, any static host).
 
 ## Install on Android
 
@@ -66,7 +67,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (76 cases, headless browser)
+# gameplay regression suite (95 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -164,11 +165,62 @@ without a visible scrollbar.
 All run info sits in **one compact row** at the top — level · time · deaths ·
 shadows · total score — with thin dividers, scaled to the window; on narrow
 phone stages the level name and the REC label hide so the row never wraps.
-The pause button lives at the top-right corner **on web and touch alike**,
-and `Esc` still toggles pause. The left and right screen edges are solid
-walls: the player can never leave the screen sideways — nothing happens
-there, no wrap, no death — while falling through the bottom of a level
+The pause button sits 10 px lower and further left than the HUD's own corner
+padding and is a quarter bigger than before (`2.875em`), so it reads clearly
+beside the HUD row — **on web and touch alike**; on narrow stages it drops below
+the row as before, and `Esc` still toggles pause. The left and right screen
+edges are solid walls: the player can never leave the screen sideways — nothing
+happens there, no wrap, no death — while falling through the bottom of a level
 remains lethal (the void).
+
+## Touch buttons and their layout editor
+
+Touch devices (anything reporting touch input) get the flat outlined movement
+buttons — LEFT, RIGHT, JUMP and, on levels with free recording, RECORD — at the
+bottom corners of the stage. **On those touch builds only**, both menus offer
+`CUSTOMIZE BUTTONS` (a small button next to Sound/EXIT under the series cards
+on the title, a plain button next to LEVELS in the pause panel). It opens the
+**layout editor**: the real stage frozen behind the real buttons — the level in
+progress when opened from the pause panel, the last played stage from the title
+— with the HUD hidden and a small bar on top. Every button is customized
+independently: drag it anywhere on the stage; drag its corner handle, pinch it
+with two fingers, or tap it and use − / + to resize it (50–300 % of its default
+size); a button always stays fully on the stage. `SAVE` keeps the layout and
+returns to the menu, `BACK` discards the edits, and `RESET` puts every
+button back to the regular CSS layout right there (and forgets the saved one).
+
+A layout is `{<button id>:{x,y,s}}` — the button center as a fraction of the
+stage, the size × the CSS default — kept in two places: the **cache**
+(`ss_tlayout` in `localStorage`, applied at once) and the **server** (best-effort,
+see [Server](#server-touch-layout-sync)). At start-up the cache is applied first
+and then reconciled with the server copy by time stamp — the newer record wins —
+so a layout edited offline is re-uploaded, a reset made offline deletes the
+server copy, and a fresh install pulls its saved layout back. Saving a layout
+that equals the defaults is the same as resetting it; the CSS alone defines the
+default positions and sizes.
+
+## Server: touch-layout sync
+
+`server/` is a small FastAPI app on the encrypted SQLCipher runtime database;
+`create_all_tables()` adds any missing table at start-up, so deploying the sync
+needs no migration. The game uses three client endpoints, each behind the
+optional `X-API-Key` (`API_KEY` in `server/.env`):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/layout/{device_id}` | the device's saved layout (`layout: null` = default buttons) |
+| `PUT /api/layout/{device_id}` with `{layout, ts}` | save it; an older `ts` never overwrites a newer record |
+| `DELETE /api/layout/{device_id}` | back to the defaults |
+
+`device_id` is a random id the game keeps in its cache (`ss_tdev`, 16–128 chars
+of `[A-Za-z0-9_-]`); a layout is validated button by button (`x`, `y` in 0..1,
+`s` in 0.3..4, ids of `[A-Za-z]{1,8}`). The server address and key are the two
+constants at the top of the layout module in `src/ss_part4.js`: `SS_API` (empty
+= the page's own origin when the game is served over http(s); an `https://` URL
+must be set for copies opened from a file — the APK — otherwise the sync is off
+and only the cache is used) and `SS_API_KEY` (sent when non-empty). The sync is
+best-effort: the game is fully playable offline, the cache alone restores the
+layout, and the APK declares the `INTERNET` permission for exactly this.
 
 ## Timing
 
@@ -181,7 +233,7 @@ drops — times and scores are comparable on every display.
 ## Level intro, death message and wall signs
 
 Every stage opens with an **intro card**: `LEVEL n: <name>` plus the level's
-`hint`, on a dark veil (`DIM` in `src/ss_part4.js`: 70% black, so 10% of the
+`hint`, on a dark veil (`DIM` in `src/ss_part4.js`: 90% black, so 10% of the
 stage stays visible) so both read clearly. It stays fully visible for 1.6 s
 and then fades out over 0.4 s (`INTRO_HOLD` / `INTRO_FADE`). The run starts
 only once the card has faded out completely: the level clock, physics, hazards
@@ -248,19 +300,20 @@ alone carry the race-your-past mechanic.
 
 ```
 src/                  game source (four parts, concatenated by build.sh)
-  ss_part1.html       markup + CSS (HUD, panels, flat touch buttons)
+  ss_part1.html       markup + CSS (HUD, panels, flat touch buttons, layout editor bar)
   ss_part2.js         constants, synth audio, input, levels manifest slot
   ss_part3.js         physics, shadows, collisions, recording
-  ss_part4.js         rendering, panels, save system, main loop
+  ss_part4.js         rendering, panels, save system, main loop, touch-layout editor
   levels/             per-level components + manifest (see above)
 scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    76-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    95-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
+server/               FastAPI API: touch-button layout sync (see "Server")
 dist/                 final artifacts (single-file HTML and APK)
 ```
 
