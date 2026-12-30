@@ -1,0 +1,18 @@
+services:
+  shadowstep_server:
+    build: .
+    container_name: shadowstep_server
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      PROJECT_DB_PATH: /app/data/shadowstep.sqlite   # the committed, encrypted project database
+      PUBLIC_BUILD: /app/public/shadow-step.html # the public web build, for referral copies
+    volumes:
+      - ../data:/app/data:ro
+      - ../dist:/app/public:ro
+      - server_data:/app/storage                   # orders database lives here (encrypted, never committed)
+    restart: unless-stopped
+volumes:
+  server_data:
