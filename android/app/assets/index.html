@@ -377,7 +377,7 @@ const level_1 =
   maxEcho:1, echoEvery:0, freeRec:true, lethalEcho:false, needGems:0,
   par:15, spawn:[60,641], exit:[1180,610],
   p:[[0,660,1280,60],[300,545,200,24],[640,455,200,24],[950,545,200,24]],
-  txt:[[180,600,'E = record a shadow (safe here, try it!)'],[640,400,'Your recorded shadow replays your path']],
+  txt:[[180,600,'E = record a shadow (safe here, try it!)'],[640,425,'Your recorded shadow replays your path']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -392,7 +392,7 @@ const level_10 =
   saw:[{x:1020,y:644,range:200,v:260}],
   crush:[{x:260,y:90,w:80,range:430,v:210},{x:420,y:90,w:80,range:430,v:330}],
   laser:[{x:760,y:80,len:540,per:2.4,on:1.2,vert:true},{x:1080,y:630,len:180,per:1.8,on:0.9}],
-  txt:[[640,120,'THE FINAL TRIAL — no calm, no mercy']],
+  txt:[[576,75,'THE FINAL TRIAL — no calm, no mercy']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -403,7 +403,7 @@ const level_11 =
   par:45, spawn:[70,641], exit:[1210,610],
   p:[[0, 660, 380, 60], [520, 660, 360, 60], [1020, 660, 260, 60], [100, 560, 300, 18], [550, 560, 300, 18], [1030, 560, 250, 18]],
   sp:[[300, 644, 50], [660, 644, 50], [1100, 644, 50]],
-  txt:[[640, 150, "Blades swing on a fixed rhythm"], [640, 330, "Low ceilings: you cannot jump over them"]],
+  txt:[[640, 75, "Blades swing on a fixed rhythm"], [640, 100, "Low ceilings: you cannot jump over them"]],
   saw:[{x:140,y:644,range:180,v:220,off:.3},{x:760,y:644,range:110,v:200,off:1.0}],
   pend:[{x:250,y:120,len:500,amp:.75,per:2.40,off:0.52},{x:700,y:120,len:500,amp:.75,per:2.00,off:0.98},{x:1100,y:120,len:500,amp:.75,per:2.20,off:0.05}],
   shot:[{x:1270,y:641,dir:'l',per:1.50,len:1240,v:540,off:0.40}],
@@ -417,7 +417,7 @@ const level_12 =
   par:55, spawn:[70,641], exit:[1210,610],
   p:[[0, 660, 1280, 60], [380, 500, 200, 18], [760, 500, 200, 18]],
   sp:[[590, 644, 60], [1010, 644, 60]],
-  txt:[[640, 150, "Sentries fire on a fixed cadence"], [640, 330, "Jump the low bolts \u2014 the high ones catch jumpers"]],
+  txt:[[500, 75, "Sentries fire on a fixed cadence"], [500, 125, "Jump the low bolts \u2014"], [500, 150, "the high ones catch jumpers"]],
   laser:[{x:300,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.42},{x:700,y:60,len:600,per:2.40,on:2.10,vert:true,off:1.68},{x:1050,y:60,len:600,per:2.00,on:1.75,vert:true,off:2.00}],
   shot:[{x:1270,y:641,dir:'l',per:1.20,len:1240,v:540,off:0.20},{x:1270,y:578,dir:'l',per:1.70,len:1240,v:470,off:0.90},{x:480,y:528,dir:'d',per:1.4,len:120,v:420,off:.4},{x:860,y:528,dir:'d',per:1.3,len:120,v:420,off:.9}],
 };
@@ -430,7 +430,7 @@ const level_13 =
   par:60, spawn:[70,641], exit:[1210,390],
   p:[[0, 660, 1280, 60], [200, 540, 220, 18], [560, 540, 220, 18], [920, 540, 220, 18], [380, 420, 180, 18], [740, 420, 180, 18], [1080, 420, 200, 18]],
   sp:[[430, 644, 50], [800, 644, 50]],
-  txt:[[640, 150, "Spikes drop when you step beneath them"], [640, 330, "Crushers above, spikes below \u2014 find the gaps"]],
+  txt:[[330, 75, "Spikes drop when you step beneath them"], [860, 75, "Crushers above, spikes below \u2014 find the gaps"]],
   crush:[{x:120,y:90,w:80,range:520,v:433,off:0.73},{x:520,y:90,w:80,range:520,v:578,off:1.00},{x:860,y:90,w:80,range:520,v:520,off:0.21}],
   shot:[{x:0,y:641,dir:'r',per:1.40,len:1240,v:540,off:0.60},{x:1270,y:578,dir:'l',per:1.90,len:1240,v:470,off:0.40}],
   drop:[{x:300,y:558},{x:660,y:558},{x:1020,y:558},{x:470,y:438},{x:830,y:438},{x:1150,y:438}],
@@ -444,7 +444,7 @@ const level_14 =
   par:55, spawn:[70,641], exit:[1210,610],
   p:[[0, 660, 1280, 60]],
   sp:[[200, 644, 50], [760, 644, 50]],
-  txt:[[640, 150, "Mines arm when you come close"], [640, 330, "Never stop inside a blast radius"]],
+  txt:[[610, 150, "Mines arm when you come close"], [610, 290, "Never stop inside a blast radius"]],
   saw:[{x:150,y:644,range:120,v:200}],
   laser:[{x:460,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.04},{x:760,y:60,len:600,per:1.90,on:1.60,vert:true,off:0.80},{x:1000,y:60,len:600,per:2.00,on:1.70,vert:true,off:0.09}],
   shot:[{x:0,y:578,dir:'r',per:1.60,len:1240,v:470,off:0.30},{x:0,y:641,dir:'r',per:1.30,len:1240,v:540,off:0.70}],
@@ -459,7 +459,7 @@ const level_15 =
   par:65, spawn:[70,641], exit:[1110,390],
   p:[[0, 660, 1280, 60], [120, 540, 140, 18], [260, 420, 180, 18], [640, 420, 180, 18], [1020, 420, 180, 18]],
   sp:[[540, 644, 80], [900, 644, 80], [200, 644, 50]],
-  txt:[[640, 150, "Beams wheel over the gaps"], [640, 330, "Cross while they point away"]],
+  txt:[[640, 150, "Beams wheel over the gaps"], [620, 125, "Cross while they point away"]],
   saw:[{x:600,y:644,range:160,v:210}],
   laser:[{x:760,y:60,len:600,per:2.00,on:1.70,vert:true,off:0.65}],
   rot:[{x:540,y:300,len:130,per:2.20,off:0.74},{x:930,y:300,len:130,per:1.80,off:0.83}],
@@ -475,7 +475,7 @@ const level_16 =
   p:[[0, 660, 1280, 60], [200, 540, 200, 18], [880, 540, 200, 18], [490, 560, 300, 18], [1130, 560, 150, 18]],
   sp:[[430, 644, 50], [760, 644, 50]],
   gem:[[300, 520], [980, 520]],
-  txt:[[640, 150, "Bolts from both walls"], [640, 330, "Two gems wait on the ledges"]],
+  txt:[[640, 75, "Bolts from both walls"], [640, 100, "Two gems wait on the ledges"]],
   laser:[{x:840,y:60,len:600,per:2.10,on:1.80,vert:true,off:0.31}],
   pend:[{x:640,y:120,len:500,amp:.75,per:2.20,off:0.02},{x:1200,y:120,len:500,amp:.75,per:1.90,off:0.01}],
   shot:[{x:0,y:641,dir:'r',per:1.30,len:1240,v:540,off:0.50},{x:1270,y:578,dir:'l',per:1.60,len:1240,v:470,off:0.20}],
@@ -490,7 +490,7 @@ const level_17 =
   p:[[0, 660, 1280, 60], [150, 540, 200, 18], [900, 540, 200, 18], [330, 420, 200, 18], [720, 420, 200, 18], [1050, 420, 200, 18]],
   sp:[[560, 644, 50]],
   gem:[[430, 400], [800, 400]],
-  txt:[[640, 150, "The ceiling sheds spikes"], [640, 330, "A beam wheels over the gap"]],
+  txt:[[640, 75, "The ceiling sheds spikes"], [1000, 75, "A beam wheels over the gap"]],
   crush:[{x:80,y:90,w:80,range:520,v:473,off:0.73},{x:600,y:90,w:80,range:520,v:578,off:0.82}],
   rot:[{x:625,y:300,len:130,per:2.40,off:0.19}],
   shot:[{x:1270,y:641,dir:'l',per:1.40,len:1240,v:540,off:0.80},{x:1270,y:578,dir:'l',per:1.90,len:1240,v:470,off:0.60}],
@@ -505,7 +505,7 @@ const level_18 =
   par:75, spawn:[70,641], exit:[1210,610],
   p:[[0, 660, 1280, 60], [250, 540, 200, 18], [600, 540, 200, 18], [950, 540, 200, 18]],
   gem:[[350, 520], [700, 520], [1050, 520]],
-  txt:[[640, 150, "Mines underfoot, bolts at both heights"], [640, 330, "Three gems \u2014 no safe floor"]],
+  txt:[[520, 75, "Mines underfoot, bolts at both heights"], [520, 100, "Three gems \u2014 no safe floor"]],
   laser:[{x:700,y:60,len:600,per:2.30,on:2.00,vert:true,off:1.23},{x:900,y:60,len:600,per:2.60,on:2.30,vert:true,off:0.92}],
   pend:[{x:500,y:120,len:500,amp:.75,per:2.10,off:0.54}],
   shot:[{x:1270,y:641,dir:'l',per:1.20,len:1240,v:540,off:0.30},{x:1270,y:578,dir:'l',per:1.70,len:1240,v:470,off:1.00}],
@@ -521,7 +521,7 @@ const level_19 =
   p:[[0, 660, 1280, 60], [200, 540, 200, 18], [540, 540, 200, 18], [880, 540, 200, 18], [370, 420, 200, 18], [720, 420, 200, 18]],
   sp:[[600, 644, 50]],
   gem:[[300, 520], [640, 520], [470, 400]],
-  txt:[[640, 150, "Everything at once \u2014 again"], [640, 330, "Shadows only 2.5s behind"]],
+  txt:[[640, 150, "Everything at once \u2014 again"], [640, 125, "Shadows only 2.5s behind"]],
   saw:[{x:150,y:644,range:150,v:230},{x:700,y:524,range:120,v:180}],
   laser:[{x:450,y:60,len:600,per:2.00,on:1.70,vert:true,off:1.67},{x:1000,y:60,len:600,per:2.40,on:2.10,vert:true,off:0.39}],
   rot:[{x:600,y:300,len:130,per:2.20,off:0.60}],
@@ -549,7 +549,7 @@ const level_20 =
   p:[[0, 660, 1280, 60], [220, 540, 200, 18], [560, 540, 200, 18], [900, 540, 200, 18], [390, 420, 200, 18], [730, 420, 200, 18], [1050, 420, 200, 18]],
   sp:[[540, 644, 50], [780, 644, 50]],
   gem:[[320, 520], [660, 520], [1000, 520], [490, 400]],
-  txt:[[640, 150, "Every trap the dark has \u2014 one last time"]],
+  txt:[[900, 75, "Every trap the dark has \u2014 one last time"]],
   saw:[{x:150,y:644,range:120,v:240}],
   crush:[{x:60,y:90,w:80,range:520,v:578,off:0.57}],
   laser:[{x:380,y:60,len:600,per:2.00,on:1.70,vert:true,off:1.83},{x:720,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.44}],
@@ -579,7 +579,7 @@ const level_4 =
   par:25, spawn:[80,641], exit:[1180,610],
   p:[[0,660,1280,60],[420,545,150,18],[700,530,160,18]],
   b:[[180,648,1]], d:[[520,380,60,280,1]],
-  txt:[[300,590,'1) Press E, walk to the button and stand'],[730,480,'2) Press E again — your shadow holds it, go!']],
+  txt:[[300,590,'1) Press E, walk to the button and stand'],[780,480,'2) Press E again — your shadow holds it, go!']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -603,7 +603,7 @@ const level_6 =
   p:[[0,660,1280,60],[300,545,160,18],[680,545,180,18]],
   sp:[[200,644,60],[940,644,60]],
   saw:[{x:480,y:644,range:260,v:170}],
-  txt:[[140,560,'Saw = instant death. Time your jump!'],[880,590,'Two ways: over it... or above it']],
+  txt:[[140,525,'Saw = instant death. Time your jump!'],[880,590,'Two ways: over it... or above it']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -615,7 +615,7 @@ const level_7 =
   p:[[0,660,1280,60]],
   sp:[[540,644,60]],
   crush:[{x:280,y:90,w:90,range:520,v:230},{x:620,y:90,w:90,range:520,v:170},{x:960,y:90,w:90,range:520,v:290}],
-  txt:[[160,590,'Wait for UP, then run through'],[1080,590,'Each has its own rhythm — learn it']],
+  txt:[[160,590,'Wait for UP, then run through'],[640,75,'Each has its own rhythm — learn it']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -628,7 +628,7 @@ const level_8 =
   gem:[[450,500],[810,420]],
   sp:[[300,644,60]],
   laser:[{x:200,y:630,len:300,per:3,on:1.4},{x:700,y:100,len:460,per:2.5,on:1.2,vert:true},{x:880,y:350,len:300,per:2,on:1}],
-  txt:[[340,560,'Blink... blink... GO'],[1150,300,'Gems unlock the exit']],
+  txt:[[340,525,'Blink... blink... GO'],[1150,270,'Gems unlock the exit']],
 };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
@@ -1159,13 +1159,17 @@ function drawSign(t){
   ctx.restore();
 }
 /* level intro card: holds INTRO_HOLD s, then fades over INTRO_FADE s; the run starts only once it is fully gone */
-const INTRO_HOLD=2.4, INTRO_FADE=.6, INTRO_END=INTRO_HOLD+INTRO_FADE;
+const INTRO_HOLD=1.6, INTRO_FADE=.4, INTRO_END=INTRO_HOLD+INTRO_FADE;
+const DIM=.7; // dark veil behind the intro card and the death message: 30% of the stage stays visible
+function dimStage(a){ // whole canvas in device px, unaffected by the shake offset
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
+}
 function drawReadyIntro(){
   if(G.introT>=INTRO_END)return;
   const a=clamp((INTRO_END-G.introT)/INTRO_FADE,0,1);
   ctx.save();ctx.globalAlpha=a;
-  // opaque black hides the stage (signs, platforms) so the title and hint read clearly
-  ctx.fillStyle='#000';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
+  dimStage(DIM*a);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -1325,6 +1329,7 @@ function render(){
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
     drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
+  if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
   drawReadyIntro();
   ctx.restore();
 }

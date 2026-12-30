@@ -8,7 +8,7 @@ const level_17 =
   p:[[0, 660, 1280, 60], [150, 540, 200, 18], [900, 540, 200, 18], [330, 420, 200, 18], [720, 420, 200, 18], [1050, 420, 200, 18]],
   sp:[[560, 644, 50]],
   gem:[[430, 400], [800, 400]],
-  txt:[[640, 150, "The ceiling sheds spikes"], [640, 330, "A beam wheels over the gap"]],
+  txt:[[640, 75, "The ceiling sheds spikes"], [1000, 75, "A beam wheels over the gap"]],
   crush:[{x:80,y:90,w:80,range:520,v:473,off:0.73},{x:600,y:90,w:80,range:520,v:578,off:0.82}],
   rot:[{x:625,y:300,len:130,per:2.40,off:0.19}],
   shot:[{x:1270,y:641,dir:'l',per:1.40,len:1240,v:540,off:0.80},{x:1270,y:578,dir:'l',per:1.90,len:1240,v:470,off:0.60}],

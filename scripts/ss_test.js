@@ -111,13 +111,16 @@
     const a=run(60);
     return [30,120,144].map(run).every(r=>Math.abs(Math.round(r[0]/TICK)-Math.round(a[0]/TICK))<=1&&Math.abs(r[1]-a[1])<=1&&Math.abs(r[2]-a[2])<8);});
 
-  // --- level intro: title + hint on an opaque card; the run starts only once it has fully faded ---
+  // --- level intro: title + hint on a dark veil (30% of the stage shows through); the run starts only once it has fully faded ---
+  const pxAt=()=>ctx.getImageData(Math.round((OX+1154*K)*DPR),Math.round((OY+590*K)*DPR),1,1).data[0]; // EXIT outline pixel (world 1154,590)
+  const veiled=(dim,bright)=>{const r=dim/bright;return r>.2&&r<.4;}; // ~30% of the original brightness is left
   T('intro-holds-the-run',()=>{startLevel(0);keys.right=true;runFrames(INTRO_END-.5);
     const held=G.introT<INTRO_END&&G.t===0&&G.runTick===0&&P.x===LEVELS[0].spawn[0];
     runFrames(1);keys.right=false;return held&&G.introT>=INTRO_END&&G.t>=TICK&&P.x>LEVELS[0].spawn[0];});
-  T('intro-dims-the-stage',()=>{fit();startLevel(0);G.introT=1;render(); // EXIT outline (world 1154,590) is dimmed by the card
-    const px=()=>ctx.getImageData(Math.round((OX+1154*K)*DPR),Math.round((OY+590*K)*DPR),1,1).data[0];
-    const dim=px();G.introT=INTRO_END;render();return dim*4<px();});
+  T('intro-dims-the-stage',()=>{fit();startLevel(0);G.introT=1;render();
+    const dim=pxAt();G.introT=INTRO_END;render();return veiled(dim,pxAt());});
+  T('death-message-dims-the-stage',()=>{fit();startLevel(0);die('test');G.shake=0;render();
+    const dim=pxAt();startLevel(0);render();return veiled(dim,pxAt())&&!document.getElementById('msg').classList.contains('show');});
   T('intro-discards-early-presses',()=>{startLevel(0);KD('Space');KU('Space');recPressed=true;runFrames(INTRO_END+.3);
     return P.vy===0&&P.y===LEVELS[0].spawn[1]&&recStart<0&&G.manual.length===0;});
   T('no-bottom-hint-at-level-start',()=>{startLevel(0);return !document.getElementById('hint').classList.contains('show');});

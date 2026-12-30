@@ -11,5 +11,5 @@ const level_10 =
   saw:[{x:1020,y:644,range:200,v:260}],
   crush:[{x:260,y:90,w:80,range:430,v:210},{x:420,y:90,w:80,range:430,v:330}],
   laser:[{x:760,y:80,len:540,per:2.4,on:1.2,vert:true},{x:1080,y:630,len:180,per:1.8,on:0.9}],
-  txt:[[640,120,'THE FINAL TRIAL — no calm, no mercy']],
+  txt:[[576,75,'THE FINAL TRIAL — no calm, no mercy']],
 };

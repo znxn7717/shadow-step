@@ -8,5 +8,5 @@ const level_7 =
   p:[[0,660,1280,60]],
   sp:[[540,644,60]],
   crush:[{x:280,y:90,w:90,range:520,v:230},{x:620,y:90,w:90,range:520,v:170},{x:960,y:90,w:90,range:520,v:290}],
-  txt:[[160,590,'Wait for UP, then run through'],[1080,590,'Each has its own rhythm — learn it']],
+  txt:[[160,590,'Wait for UP, then run through'],[640,75,'Each has its own rhythm — learn it']],
 };

@@ -66,7 +66,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (75 cases, headless browser)
+# gameplay regression suite (76 cases, headless browser)
 scripts/run_web_tests.sh
 ```
 
@@ -178,19 +178,31 @@ steps, so the level clock, physics, hazards and shadow recordings stay in
 lock-step at real speed on any refresh rate (30–240 Hz) and across frame
 drops — times and scores are comparable on every display.
 
-## Level intro
+## Level intro, death message and wall signs
 
 Every stage opens with an **intro card**: `LEVEL n: <name>` plus the level's
-`hint`, on an opaque black backdrop so both read clearly (nothing of the stage
-shows through). It stays fully visible for 2.4 s and then fades out over
-0.6 s (`INTRO_HOLD` / `INTRO_FADE` in `src/ss_part4.js`). The run starts only
-once the card has faded out completely: the level clock, physics, hazards and
-shadow recordings all stay at zero until then — the intro is drained in the
+`hint`, on a dark veil (`DIM` in `src/ss_part4.js`: 70% black, so 10% of the
+stage stays visible) so both read clearly. It stays fully visible for 1.6 s
+and then fades out over 0.4 s (`INTRO_HOLD` / `INTRO_FADE`). The run starts
+only once the card has faded out completely: the level clock, physics, hazards
+and shadow recordings all stay at zero until then — the intro is drained in the
 same 60 Hz ticks, so it lasts the same on any refresh rate. Jump/record presses
 made during the card are discarded (held direction keys carry over), pause
 freezes it and `R` restarts it. The bottom hint bar (`#hint`) is no longer
 shown at level start; it only carries in-run feedback such as the recording
 messages.
+
+The **death message** (`YOU KILLED YOURSELF` …) is drawn over the same veil:
+while the player is dead the canvas is dimmed with `DIM`, so the message reads
+clearly while the stage stays visible behind it; the veil is gone as soon as
+the level restarts.
+
+**Wall signs** (`txt`) sit only in empty parts of the stage: none overlaps a
+platform, spikes, gems, the EXIT label, another sign, the intro card's text or
+any hazard — including the sampled swing of pendulums/rotors and laser beams,
+which is why series 2 keeps its two signs in the top band above the pivots and
+crusher heads. Where the gaps between hazards are narrower than the text
+(level 12: three full-height lasers), a sign is split over two lines.
 
 ## The twenty free levels
 
@@ -245,7 +257,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html
   build_apk.sh        full APK build (compile/dex/package/align/sign)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    75-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    76-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

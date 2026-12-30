@@ -8,5 +8,5 @@ const level_6 =
   p:[[0,660,1280,60],[300,545,160,18],[680,545,180,18]],
   sp:[[200,644,60],[940,644,60]],
   saw:[{x:480,y:644,range:260,v:170}],
-  txt:[[140,560,'Saw = instant death. Time your jump!'],[880,590,'Two ways: over it... or above it']],
+  txt:[[140,525,'Saw = instant death. Time your jump!'],[880,590,'Two ways: over it... or above it']],
 };

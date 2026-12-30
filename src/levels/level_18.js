@@ -7,7 +7,7 @@ const level_18 =
   par:75, spawn:[70,641], exit:[1210,610],
   p:[[0, 660, 1280, 60], [250, 540, 200, 18], [600, 540, 200, 18], [950, 540, 200, 18]],
   gem:[[350, 520], [700, 520], [1050, 520]],
-  txt:[[640, 150, "Mines underfoot, bolts at both heights"], [640, 330, "Three gems \u2014 no safe floor"]],
+  txt:[[520, 75, "Mines underfoot, bolts at both heights"], [520, 100, "Three gems \u2014 no safe floor"]],
   laser:[{x:700,y:60,len:600,per:2.30,on:2.00,vert:true,off:1.23},{x:900,y:60,len:600,per:2.60,on:2.30,vert:true,off:0.92}],
   pend:[{x:500,y:120,len:500,amp:.75,per:2.10,off:0.54}],
   shot:[{x:1270,y:641,dir:'l',per:1.20,len:1240,v:540,off:0.30},{x:1270,y:578,dir:'l',per:1.70,len:1240,v:470,off:1.00}],

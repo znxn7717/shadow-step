@@ -8,7 +8,7 @@ const level_19 =
   p:[[0, 660, 1280, 60], [200, 540, 200, 18], [540, 540, 200, 18], [880, 540, 200, 18], [370, 420, 200, 18], [720, 420, 200, 18]],
   sp:[[600, 644, 50]],
   gem:[[300, 520], [640, 520], [470, 400]],
-  txt:[[640, 150, "Everything at once \u2014 again"], [640, 330, "Shadows only 2.5s behind"]],
+  txt:[[640, 150, "Everything at once \u2014 again"], [640, 125, "Shadows only 2.5s behind"]],
   saw:[{x:150,y:644,range:150,v:230},{x:700,y:524,range:120,v:180}],
   laser:[{x:450,y:60,len:600,per:2.00,on:1.70,vert:true,off:1.67},{x:1000,y:60,len:600,per:2.40,on:2.10,vert:true,off:0.39}],
   rot:[{x:600,y:300,len:130,per:2.20,off:0.60}],

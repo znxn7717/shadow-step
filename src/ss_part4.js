@@ -180,13 +180,17 @@ function drawSign(t){
   ctx.restore();
 }
 /* level intro card: holds INTRO_HOLD s, then fades over INTRO_FADE s; the run starts only once it is fully gone */
-const INTRO_HOLD=2.4, INTRO_FADE=.6, INTRO_END=INTRO_HOLD+INTRO_FADE;
+const INTRO_HOLD=1.6, INTRO_FADE=.4, INTRO_END=INTRO_HOLD+INTRO_FADE;
+const DIM=.7; // dark veil behind the intro card and the death message: 30% of the stage stays visible
+function dimStage(a){ // whole canvas in device px, unaffected by the shake offset
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
+}
 function drawReadyIntro(){
   if(G.introT>=INTRO_END)return;
   const a=clamp((INTRO_END-G.introT)/INTRO_FADE,0,1);
   ctx.save();ctx.globalAlpha=a;
-  // opaque black hides the stage (signs, platforms) so the title and hint read clearly
-  ctx.fillStyle='#000';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
+  dimStage(DIM*a);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -346,6 +350,7 @@ function render(){
     ctx.save();ctx.translate(P.x,P.y);ctx.rotate(G.deadT*4);
     drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
+  if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
   drawReadyIntro();
   ctx.restore();
 }
