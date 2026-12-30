@@ -1,6 +1,6 @@
-// Automated gameplay test harness — runs inside the page via agent-browser eval
-// Each test returns a PASS/FAIL string.
-(function(){
+// Automated gameplay test harness — runs inside the page via agent-browser eval (which awaits it:
+// the server-level tests await native crypto). Each test returns a PASS/FAIL string.
+(async function(){
   const R=[]; const T=(name,fn)=>{try{const r=fn();R.push((r?'PASS':'FAIL')+' '+name)}catch(e){R.push('ERR '+name+': '+e.message)}};
   const KD=(c)=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));
   const KU=(c)=>window.dispatchEvent(new KeyboardEvent('keyup',{code:c,bubbles:true}));
@@ -164,6 +164,10 @@
   // --- series 2: ten stages, named, worth more score each than the one before (as in series 1) ---
   T('series2-ten-levels-named',()=>LEVELS.length===20&&seriesName(1)==='Deeper Shadows'&&seriesRange(1).a===10&&seriesRange(1).b===20);
   T('score-rises-every-level',()=>LEVELS.every((_,i)=>i===0||levelScore(i,30,0).total>levelScore(i-1,30,0).total));
+  // their data lives in the server database, not in the build: the public level components carry the names only
+  T('series2-public-build-carries-names-only',()=>LEVELS.slice(10).every(l=>typeof l.name==='string'&&l.name&&l.spawn===undefined&&l.hint===undefined&&l.p===undefined));
+  // run_tests.js hands the suite the real series 2 levels straight from server/shadowstep.sqlite for the replays below
+  for(const k in window.__SS_DB)Object.assign(LEVELS[k-1],window.__SS_DB[k]); // DB ids are 1-based level numbers
 
   // --- series 2 stages are physically completable: frame-exact scripted runs reach the exit ---
   const S2_RUNS={10:'36r36R8l36r12R1r36R15r',11:'36L36r24R36J24R36r1R24r4L34r',12:'24R24L36r4R36r12.24R18l18R4r18R24r6R34J',13:'12R36r2R36.8J16.36R12l36r18.36R',14:'24r3R36r6.36r36.12l40R36r2R',15:'36r8R36r25R8L1J1L5.6L25.1J14.6r18L36r8R2r40R',16:'18R36.24R12J12l4.36r6R36r6.36r12R',17:'6R36r18.36r3R36J18L36r36.36r36R',18:'18R18L24r36.24r1R36.24R12.36r51R',19:'18R12L24r36.8J24r6.6r12R36.24J18R12.24r8R29r'};
@@ -299,6 +303,52 @@
     layoutWork.tLeft.s=1.5;applyLayout();document.getElementById('btnLayBack').onclick();
     return ok&&G.state==='title'&&document.getElementById('titleScreen').classList.contains('show')&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5;});
   if(!wasTouch){touchUI.classList.remove('on');fit();} lsSet('tlayout',null);layoutCur=null;applyLayout();
+
+  // --- series 2 levels are server levels: a click loads the data from the server database and caches it
+  //     AES-GCM encrypted under a key the server hands out at run time; the key is never stored on the client ---
+  const AT=async(name,fn)=>{try{R.push(((await fn())?'PASS':'FAIL')+' '+name)}catch(e){R.push('ERR '+name+': '+e.message)}}; // a test that awaits native crypto
+  const until=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(r=>setTimeout(r,5));return f();};
+  const S2D={hint:'server-only hint',maxEcho:2,echoEvery:4,freeRec:false,lethalEcho:true,needGems:0,par:45,spawn:[70,641],exit:[1210,610],p:[[0,660,1280,60]]};
+  const KEY=lvB64(new Uint8Array(32).fill(7)),OLD=lvB64(new Uint8Array(32).fill(9)); // two AES-256 keys, as the server hands them out
+  const stub=()=>{LEVELS[10]={name:'Pendulum Pass'};G.lv=0;}; // a fresh session: the name-only card stub, no data
+  const mockLv=(key,data)=>{const calls=[],real=window.fetch,api=SS_API;SS_API='https://ss.example'; // fake server answering key + level requests (real promises: the crypto they trigger is async)
+    window.fetch=(u,o)=>{calls.push([String(u),o&&o.method]);return Promise.resolve({ok:true,json:()=>String(u).endsWith('/api/levels/key')?{key}:{id:11,data}})};
+    return {calls,done:()=>{window.fetch=real;SS_API=api;lvKeyP=null;}};};
+  const card0=()=>[...document.querySelectorAll('#stageGrid .lvCard')][0];
+  const inLevel10=()=>G.state==='play'&&G.lv===10;
+  await AT('server-level-loads-from-server-on-click',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2D);try{
+    card0().dispatchEvent(new Event('click'));
+    const asked=G.state==='title'&&G.lv===0&&document.getElementById('lvStatus').textContent==='LOADING\u2026';
+    const playing=await until(inLevel10),cached=await until(()=>lvCache()[10]);
+    return asked&&playing&&LEVELS[10].spawn[0]===70&&LEVELS[10].par===45&&document.getElementById('lvStatus').textContent===''&&
+      m.calls.length===2&&m.calls.some(c=>c[0]==='https://ss.example/api/level/11')&&!!cached;}finally{m.done();showTitle();}});
+  await AT('server-level-cache-is-encrypted-key-never-stored',async()=>{
+    const c=lvCache()[10],raw=localStorage.getItem('ss_lv2')||'';
+    return !!c&&typeof c.iv==='string'&&typeof c.ct==='string'&&raw.length>0&&!raw.includes('spawn')&&!raw.includes('server-only')&&
+      !Object.keys(localStorage).some(k=>(localStorage.getItem(k)||'').includes(KEY));});
+  await AT('server-level-cache-restores-with-the-server-key-only',async()=>{stub();const m=mockLv(KEY,S2D);try{
+    const ok=await lvLoad(10);
+    return ok===true&&LEVELS[10].spawn[0]===70&&LEVELS[10].hint==='server-only hint'&&m.calls.length===1&&m.calls[0][0]==='https://ss.example/api/levels/key';}finally{m.done();showTitle();}});
+  await AT('server-level-cache-is-useless-without-the-server',async()=>{stub();const real=window.fetch,api=SS_API;SS_API='';window.fetch=()=>Promise.resolve({ok:false});try{
+    const ok=await lvLoad(10);
+    return ok===false&&LEVELS[10].spawn===undefined&&!!lvCache()[10];}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
+  await AT('server-level-stale-cache-is-refetched',async()=>{stub();lsSet('lv2',{10:await lvEnc(lvUnb64(OLD),S2D)});const old=lsGet('lv2',{})[10],m=mockLv(KEY,S2D);try{
+    const ok=await lvLoad(10);
+    return ok===true&&LEVELS[10].spawn[0]===70&&m.calls.some(c=>c[0]==='https://ss.example/api/level/11')&&
+      !!(await until(()=>lvCache()[10]&&lvCache()[10].ct!==old.ct));}finally{m.done();showTitle();}});
+  await AT('server-level-unavailable-keeps-the-stage-list',async()=>{stub();lsSet('lv2',{});showLevels(1);const real=window.fetch,api=SS_API;SS_API='https://ss.example';
+    window.fetch=()=>Promise.resolve({ok:false});try{
+    card0().dispatchEvent(new Event('click'));await until(()=>document.getElementById('lvStatus').textContent.includes('UNAVAILABLE'));
+    return G.state==='title'&&document.getElementById('levelsPanel').classList.contains('show')&&LEVELS[10].spawn===undefined;}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
+  await AT('next-level-loads-a-server-level',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2D);try{
+    startLevel(9);nextLevel();
+    return !!(await until(inLevel10))&&LEVELS[10].spawn[0]===70;}finally{m.done();showTitle();}});
+  await AT('server-level-without-web-crypto-plays-but-caches-nothing',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2D),sub=crypto.subtle; // no AES-GCM: never a plain-text cache
+    Object.defineProperty(window.crypto,'subtle',{value:undefined,configurable:true});try{
+      const ok=await lvLoad(10);
+      return ok===true&&LEVELS[10].spawn[0]===70&&m.calls.length===1&&m.calls[0][0].endsWith('/api/level/11')&&!lvCache()[10];}
+    finally{Object.defineProperty(window.crypto,'subtle',{value:sub,configurable:true});m.done();showTitle();}});
+  lsSet('lv2',{});lvKeyP=null;
 
   return R.join('\n');
 })()

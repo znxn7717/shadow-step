@@ -128,6 +128,8 @@
   .panelTitle{font-size:1.55em;font-weight:900;color:var(--fg);margin-bottom:.25em;}
   .legend{margin-top:.9em;font-size:.82em;color:rgba(255,255,255,.5);line-height:1.9;}
   .legend b{color:#fff;}
+  #lvStatus{margin:.2em 0 .5em;color:#ff2e63;} /* server-level load state in the stage list; nothing to show = no space */
+  #lvStatus:empty{display:none;}
   .kbd{display:inline-block;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:.3em;
     padding:0 .45em;background:transparent;color:#fff;font-size:.95em;margin:0 .1em;}
 
@@ -298,6 +300,7 @@
       <div class="panelTitle" id="levelsTitle">LEVELS 1-10</div>
       <div id="stageGrid"></div>
       <div class="legend" style="margin:.2em 0 .5em;">Trophy = latest score of the level (red = negative)</div>
+      <div class="legend" id="lvStatus"></div>
       <button class="btnSub" id="btnBackTitle">&#8592; BACK</button>
     </div>
   </div>

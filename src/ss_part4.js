@@ -277,6 +277,7 @@ function showLevels(si){
   const {a,b}=seriesRange(si), nm=seriesName(si);
   G.state='title'; // menu context: nothing to resume, Esc does nothing here
   document.getElementById('levelsTitle').textContent='LEVELS '+faNum(a+1)+'-'+faNum(b)+(nm?' · '+nm.toUpperCase():'');
+  lvStatus('');
   buildGrid(si);
   showPanel('levelsPanel');
 }
@@ -289,7 +290,7 @@ function buildGrid(si){
     d.className='lvCard'+(done[i]?' done':'');
     d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
       '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
-    d.onclick=()=>{ac();startLevel(i)};
+    d.onclick=()=>{ac();openLevel(i)};
     grid.appendChild(d);
   }
 }
@@ -479,6 +480,59 @@ for(const id of LAY_IDS){
   hd.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();e.stopPropagation();hd._on=true;try{hd.setPointerCapture(e.pointerId)}catch(err){}pull(e);});
   hd.addEventListener('pointermove',e=>{if(hd._on){e.preventDefault();pull(e);}});
   const done=()=>hd._on=false;hd.addEventListener('pointerup',done);hd.addEventListener('pointercancel',done);hd.addEventListener('lostpointercapture',done);
+}
+
+/* ---------- server levels: series 2 keeps its data and build formula out of the public files ---------- */
+/* A series 2 level file carries the level's name only (the stage card shows it). Clicking the stage loads
+   the level's data from the server database (GET /api/level/<n>) into LEVELS[i] for this session and caches
+   it AES-GCM encrypted (ss_lv2). The key is handed out by the server at run time (GET /api/levels/key) and
+   stays in memory: it is in neither the public build nor the cache, so the cache alone can never rebuild a level. */
+let lvKeyP=null; // this session's cache key (a promise of raw bytes); null = not requested (or to be requested again)
+function lvKey(){ // a failed request is forgotten, so the next stage asks again
+  if(!lvKeyP){
+    const p=apiFetch('/api/levels/key').then(r=>r&&typeof r.key==='string'?lvUnb64(r.key):null);
+    lvKeyP=p;p.then(k=>{if(!k&&lvKeyP===p)lvKeyP=null;});
+  }
+  return lvKeyP;
+}
+function lvCrypto(){return !!(window.crypto&&crypto.subtle&&typeof TextEncoder==='function');} // AES-GCM needs a secure context (https, localhost, file://)
+function lvB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
+function lvUnb64(s){const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return u;}
+function lvEnc(key,obj){ // AES-256-GCM under a fresh random iv per record
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']).then(k=>
+    crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)))).then(buf=>({iv:lvB64(iv),ct:lvB64(new Uint8Array(buf))}));
+}
+function lvDec(key,rec){
+  return crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']).then(k=>
+    crypto.subtle.decrypt({name:'AES-GCM',iv:lvUnb64(rec.iv)},k,lvUnb64(rec.ct))).then(buf=>JSON.parse(new TextDecoder().decode(buf)));
+}
+const lvCache=()=>{const c=lsGet('lv2',null);return c&&typeof c==='object'?c:{};}; // ss_lv2: {<level index>:{iv,ct}}
+const lvLoaded=i=>!!LEVELS[i].spawn; // a name-only stage card stub has no data yet
+function lvUse(i,data){if(!data||typeof data!=='object'||!data.spawn)return false;Object.assign(LEVELS[i],data);return true;}
+function lvKeep(i,data){ // the cache is always encrypted — never plain text; without Web Crypto there is no cache
+  if(!lvCrypto())return;
+  lvKey().then(k=>k?lvEnc(k,data):null).then(rec=>{if(!rec)return;const all=lvCache();all[i]=rec;lsSet('lv2',all);});
+}
+function lvRead(i){ // the encrypted cache first (opened with the server's key; a record under an old key simply fails to decrypt), then the server itself
+  const rec=lvCache()[i];
+  const hit=rec&&lvCrypto()?lvKey().then(k=>k?lvDec(k,rec).then(d=>lvUse(i,d),()=>false):false):Promise.resolve(false);
+  return hit.then(h=>h||apiFetch('/api/level/'+(i+1)).then(r=>{if(!r||!lvUse(i,r.data))return false;lvKeep(i,r.data);return true;}));
+}
+const lvBusy={}; // the load in flight, per level
+function lvLoad(i){ // resolves true once LEVELS[i] carries its data, false when the server cannot provide it
+  if(lvLoaded(i))return Promise.resolve(true);
+  if(lvBusy[i])return lvBusy[i];
+  const p=lvBusy[i]=lvRead(i); // registered first: whatever settles it clears the slot
+  return p.then(d=>{delete lvBusy[i];return d;},()=>{delete lvBusy[i];return false;});
+}
+let lvWant=0; // the stage asked for last: an older, slower load must not start its level afterwards
+function lvStatus(s){document.getElementById('lvStatus').textContent=s;}
+function lvFail(i){showLevels(Math.floor(i/SERIES));lvStatus('LEVEL '+faNum(i+1)+': DATA UNAVAILABLE \u2014 CHECK YOUR INTERNET CONNECTION');}
+function openLevel(i){ // starts level i; a server level (series 2) loads its data from the server first
+  if(lvLoaded(i)){startLevel(i);return;}
+  const w=++lvWant;lvStatus('LOADING\u2026');
+  lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
 }
 
 /* ---------- stage fitting ---------- */

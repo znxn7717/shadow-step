@@ -8,17 +8,24 @@ from eth_account import Account
 from dotenv import load_dotenv
 from eth_utils import keccak
 from schemas import LayoutIn
-from models import Layout
+from models import Layout, Level
 import logging
 import httpx
 import json
 import re
+import os
+import base64
+import hashlib
+import secrets
 
 logger = logging.getLogger(__name__)
 # Filter OPTIONS from log
 logging.getLogger("uvicorn.access").addFilter(type('F', (logging.Filter,), {'filter': lambda self, r: 'OPTIONS' not in r.getMessage()})())
 
 load_dotenv(".env", override=True)
+
+# AES-256-GCM key the game encrypts its level cache with
+LEVEL_CACHE_KEY = base64.b64encode(hashlib.sha256((secrets.token_urlsafe(32)).encode()).digest()).decode()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -67,3 +74,17 @@ def delete_layout(device_id: str, db: Session = Depends(get_db)):
     """Back to the default buttons: forget the device's layout."""
     db.query(Layout).filter(Layout.device_id == device_id).delete()
     db.commit()
+
+@app.get('/api/level/{level_id}')
+def get_level(level_id: int, db: Session = Depends(get_db)):
+    """A server-side level's data and build formula (series 2), read from the database on demand.
+    The name is not part of it: the game's public stage card carries the name."""
+    row = db.query(Level).filter(Level.id == level_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail='unknown level')
+    return {"id": level_id, "data": json.loads(row.data)}
+
+@app.get('/api/levels/key')
+def get_levels_key():
+    """The AES-GCM key the game encrypts its level cache with (kept in memory on the client only)."""
+    return {"key": LEVEL_CACHE_KEY}

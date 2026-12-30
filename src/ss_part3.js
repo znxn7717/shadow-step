@@ -47,7 +47,7 @@ function startLevelKeep(i,keepDeaths){
   SFX.btn(); updateHUD();
 }
 function nextLevel(){
-  if(G.lv+1<LEVELS.length)startLevel(G.lv+1);
+  if(G.lv+1<LEVELS.length)openLevel(G.lv+1); // a server level (series 2) loads its data first
   else {G.state='title';showTitle();}
 }
 

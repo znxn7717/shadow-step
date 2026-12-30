@@ -42,4 +42,4 @@ node --check scripts/_check.js && echo "JS SYNTAX OK"
 rm -f scripts/_check.js
 
 mv "$OUT.tmp" "$OUT"
-echo "BUILT: $OUT ($(wc -c < "$OUT") bytes, $(grep -c "name:" "$OUT") levels)"
+echo "BUILT: $OUT ($(wc -c < "$OUT") bytes, $(grep -c "^const level_" "$OUT") levels)"

@@ -28,10 +28,14 @@ one file per level in `src/levels/`, assembled by
 
 ## Play (browser)
 
-Open `dist/shadow-step.html` in any browser — that's the whole game. It is
-fully offline: nothing in the game depends on a server (only the optional
-touch-button layout sync ever calls one — see "Server"), so host the single
-file anywhere you like (GitHub Pages, any static host).
+Open `dist/shadow-step.html` in any browser — that's the whole game. Series 1 is
+fully offline. The ten **series 2** stages keep their data and build formula out
+of the public files: it lives in the server database and is loaded when a stage
+is clicked (see [Server](#server-touch-layout-sync-and-series-2-levels)), so
+those stages need the game to reach the server — a copy served over http(s)
+uses its own origin, a copy opened from a file (the APK) needs `SS_API` set to
+the server URL. Series 1 can be hosted anywhere you like (GitHub Pages, any
+static host) with no server at all.
 
 ## Install on Android
 
@@ -67,7 +71,8 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# gameplay regression suite (95 cases, headless browser)
+# gameplay regression suite (104 cases, headless browser; reads the series 2 levels
+# from server/shadowstep.sqlite, so python3 is needed too)
 scripts/run_web_tests.sh
 ```
 
@@ -87,15 +92,27 @@ future paid ones — can be added without touching the engine:
 
 ```
 src/levels/
-  level_1.js ... level_10.js  one file per level: name, platforms, hazards, texts
-  levels_manifest.js          LEVEL_PACKS: the "free" pack assembles LEVELS; SERIES_NAMES titles each series
+  level_1.js ... level_10.js   series 1: one file per level with all of its data
+  level_11.js ... level_20.js  series 2: the level's name only — its data and build formula
+                               live in the server database (see "Server") and load on click
+  levels_manifest.js           LEVEL_PACKS: the "free" pack assembles LEVELS; SERIES_NAMES titles each series
 ```
 
 The engine (`ss_part3/4.js`) only knows the `LEVELS` array, which is filled
-from the manifest; adding a sixth level means one new file plus one line in
+from the manifest; adding a series 1 level means one new file plus one line in
 the manifest. **This repo holds the free levels only**; premium level packs
 live in a separate private repository and follow the same component
 contract.
+
+**Series 2 levels are server levels.** Their public component files carry the
+`name` alone — that is what the stage cards show — and nothing else, so the
+public build cannot build those stages. Clicking a series 2 stage calls
+`GET /api/level/<n>`, which reads the level's data (every other field of the
+level component) from the `levels` table of `server/shadowstep.sqlite`; the
+game merges it into `LEVELS[i]` for the session and caches it encrypted (see
+[Server](#server-touch-layout-sync-and-series-2-levels)). Without the server a
+series 2 stage cannot start: the stage list then reports that its data is
+unavailable. Series 1 is untouched by this.
 
 Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 `lethalEcho`, `needGems`, `par` (target time in seconds), `spawn`, `exit`,
@@ -199,11 +216,11 @@ server copy, and a fresh install pulls its saved layout back. Saving a layout
 that equals the defaults is the same as resetting it; the CSS alone defines the
 default positions and sizes.
 
-## Server: touch-layout sync
+## Server: touch-layout sync and series 2 levels
 
 `server/` is a small FastAPI app on the encrypted SQLCipher runtime database;
 `create_all_tables()` adds any missing table at start-up, so deploying the sync
-needs no migration. The game uses three client endpoints, each behind the
+needs no migration. The game uses five client endpoints, each behind the
 optional `X-API-Key` (`API_KEY` in `server/.env`):
 
 | Endpoint | Purpose |
@@ -211,16 +228,39 @@ optional `X-API-Key` (`API_KEY` in `server/.env`):
 | `GET /api/layout/{device_id}` | the device's saved layout (`layout: null` = default buttons) |
 | `PUT /api/layout/{device_id}` with `{layout, ts}` | save it; an older `ts` never overwrites a newer record |
 | `DELETE /api/layout/{device_id}` | back to the defaults |
+| `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table — `{id, data}`; 404 for a level the database does not hold |
+| `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with |
+
+The `levels` table (`id` = level number, `data` = the level's fields as JSON
+without `name`, `updated_at`) is filled by hand — the series 2 levels 11–20 are
+committed in `server/shadowstep.sqlite`, and the server reads that file. The
+cache key is derived from `LEVEL_CACHE_SECRET` in `server/.env` (set a long
+random string so caches survive restarts); without it every server process
+starts with a fresh random key, and caches written under an older key simply
+fail to decrypt and are fetched again.
+
+The game's level cache (`ss_lv2` in `localStorage`) is the one place series 2
+data touches the device, so it is **encrypted**: each level is stored as
+AES-256-GCM ciphertext (`{iv, ct}`) under the key from `GET /api/levels/key`,
+and that key is kept in memory for the session only — it is written neither to
+the cache nor anywhere else on the device. On a later session the game asks the
+server for the key again and opens the cache locally (no level re-download);
+without the server the cache stays ciphertext and cannot build a level. The
+module lives in `src/ss_part4.js` ("server levels"); without Web Crypto (no
+secure context) the game plays the fetched level but caches nothing — it never
+writes plain text.
 
 `device_id` is a random id the game keeps in its cache (`ss_tdev`, 16–128 chars
 of `[A-Za-z0-9_-]`); a layout is validated button by button (`x`, `y` in 0..1,
 `s` in 0.3..4, ids of `[A-Za-z]{1,8}`). The server address and key are the two
-constants at the top of the layout module in `src/ss_part4.js`: `SS_API` (empty
+constants at the top of the layout module in `src/ss_part4.js` — the series 2
+level requests go through the same ones: `SS_API` (empty
 = the page's own origin when the game is served over http(s); an `https://` URL
 must be set for copies opened from a file — the APK — otherwise the sync is off
 and only the cache is used) and `SS_API_KEY` (sent when non-empty). The sync is
-best-effort: the game is fully playable offline, the cache alone restores the
-layout, and the APK declares the `INTERNET` permission for exactly this.
+best-effort: series 1 is fully playable offline, the cache alone restores the
+layout, and the APK declares the `INTERNET` permission for exactly this and
+the series 2 level requests.
 
 ## Timing
 
@@ -275,7 +315,8 @@ Series 1 — *First Steps*
 
 Series 2 — *Deeper Shadows* (every stage keeps the lethal echoes close, adds
 a sentry bolt stream along the floor or at head height, and phases its
-gates independently of each other)
+gates independently of each other; the stages are **server levels** — only
+their names are public, the data loads from the server database on click)
 
 | # | Level | Par | Mechanic |
 |---|---|---|---|
@@ -313,7 +354,7 @@ scripts/
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
-server/               FastAPI API: touch-button layout sync (see "Server")
+server/               FastAPI API + database: touch-button layout sync, series 2 level data (see "Server")
 dist/                 final artifacts (single-file HTML and APK)
 ```
 

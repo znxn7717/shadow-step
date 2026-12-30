@@ -60,6 +60,10 @@ code**
 5. **Versioning:** do no version bumping for now; the owner decides
    versions personally, later. `versionCode`/`versionName` stay untouched
    in patches.
+6. **Do only what is asked — never act on your own:** absolutely never do
+   any work outside the owner's instruction and never act on your own
+   initiative; pay close attention to what is asked of you and do only
+   what is asked of you.
 
 ### Code rules
 

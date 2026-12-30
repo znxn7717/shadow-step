@@ -128,6 +128,8 @@
   .panelTitle{font-size:1.55em;font-weight:900;color:var(--fg);margin-bottom:.25em;}
   .legend{margin-top:.9em;font-size:.82em;color:rgba(255,255,255,.5);line-height:1.9;}
   .legend b{color:#fff;}
+  #lvStatus{margin:.2em 0 .5em;color:#ff2e63;} /* server-level load state in the stage list; nothing to show = no space */
+  #lvStatus:empty{display:none;}
   .kbd{display:inline-block;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:.3em;
     padding:0 .45em;background:transparent;color:#fff;font-size:.95em;margin:0 .1em;}
 
@@ -298,6 +300,7 @@
       <div class="panelTitle" id="levelsTitle">LEVELS 1-10</div>
       <div id="stageGrid"></div>
       <div class="legend" style="margin:.2em 0 .5em;">Trophy = latest score of the level (red = negative)</div>
+      <div class="legend" id="lvStatus"></div>
       <button class="btnSub" id="btnBackTitle">&#8592; BACK</button>
     </div>
   </div>
@@ -438,139 +441,41 @@ const level_10 =
   txt:[[576,75,'THE FINAL TRIAL — no calm, no mercy']],
 };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_11 =
-{ name:'Pendulum Pass', hint:'Low ceilings — no jumping over the blades. Read each swing, hop the bolts, then commit. Shadows stay 4s behind.',
-  maxEcho:2, echoEvery:4, freeRec:false, lethalEcho:true, needGems:0,
-  par:45, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 380, 60], [520, 660, 360, 60], [1020, 660, 260, 60], [100, 560, 300, 18], [550, 560, 300, 18], [1030, 560, 250, 18]],
-  sp:[[300, 644, 50], [660, 644, 50], [1100, 644, 50]],
-  txt:[[640, 75, "Blades swing on a fixed rhythm"], [640, 100, "Low ceilings: you cannot jump over them"]],
-  saw:[{x:140,y:644,range:180,v:220,off:.3},{x:760,y:644,range:110,v:200,off:1.0}],
-  pend:[{x:250,y:120,len:500,amp:.75,per:2.40,off:0.52},{x:700,y:120,len:500,amp:.75,per:2.00,off:0.98},{x:1100,y:120,len:500,amp:.75,per:2.20,off:0.05}],
-  shot:[{x:1270,y:641,dir:'l',per:1.50,len:1240,v:540,off:0.40}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_11 = { name:'Pendulum Pass' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_12 =
-{ name:'Under Fire', hint:'Sentries fire on a fixed cadence — hop the low bolts, fear the high ones, and never stop for long.',
-  maxEcho:2, echoEvery:4, freeRec:false, lethalEcho:true, needGems:0,
-  par:55, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 1280, 60], [380, 500, 200, 18], [760, 500, 200, 18]],
-  sp:[[590, 644, 60], [1010, 644, 60]],
-  txt:[[500, 75, "Sentries fire on a fixed cadence"], [500, 125, "Jump the low bolts \u2014"], [500, 150, "the high ones catch jumpers"]],
-  laser:[{x:300,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.42},{x:700,y:60,len:600,per:2.40,on:2.10,vert:true,off:1.68},{x:1050,y:60,len:600,per:2.00,on:1.75,vert:true,off:2.00}],
-  shot:[{x:1270,y:641,dir:'l',per:1.20,len:1240,v:540,off:0.20},{x:1270,y:578,dir:'l',per:1.70,len:1240,v:470,off:0.90},{x:480,y:528,dir:'d',per:1.4,len:120,v:420,off:.4},{x:860,y:528,dir:'d',per:1.3,len:120,v:420,off:.9}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_12 = { name:'Under Fire' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_13 =
-{ name:'Stalactite Halls', hint:'Spikes drop the moment you step beneath them, crushers give you nowhere to wait. Climb anyway.',
-  maxEcho:2, echoEvery:3.5, freeRec:false, lethalEcho:true, needGems:0,
-  par:60, spawn:[70,641], exit:[1210,390],
-  p:[[0, 660, 1280, 60], [200, 540, 220, 18], [560, 540, 220, 18], [920, 540, 220, 18], [380, 420, 180, 18], [740, 420, 180, 18], [1080, 420, 200, 18]],
-  sp:[[430, 644, 50], [800, 644, 50]],
-  txt:[[330, 75, "Spikes drop when you step beneath them"], [860, 75, "Crushers above, spikes below \u2014 find the gaps"]],
-  crush:[{x:120,y:90,w:80,range:520,v:433,off:0.73},{x:520,y:90,w:80,range:520,v:578,off:1.00},{x:860,y:90,w:80,range:520,v:520,off:0.21}],
-  shot:[{x:0,y:641,dir:'r',per:1.40,len:1240,v:540,off:0.60},{x:1270,y:578,dir:'l',per:1.90,len:1240,v:470,off:0.40}],
-  drop:[{x:300,y:558},{x:660,y:558},{x:1020,y:558},{x:470,y:438},{x:830,y:438},{x:1150,y:438}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_13 = { name:'Stalactite Halls' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_14 =
-{ name:'Minefield', hint:'Mines arm as you near them and blow a heartbeat later — keep running, even through the lasers.',
-  maxEcho:2, echoEvery:3.5, freeRec:false, lethalEcho:true, needGems:0,
-  par:55, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 1280, 60]],
-  sp:[[200, 644, 50], [760, 644, 50]],
-  txt:[[610, 150, "Mines arm when you come close"], [610, 290, "Never stop inside a blast radius"]],
-  saw:[{x:150,y:644,range:120,v:200}],
-  laser:[{x:460,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.04},{x:760,y:60,len:600,per:1.90,on:1.60,vert:true,off:0.80},{x:1000,y:60,len:600,per:2.00,on:1.70,vert:true,off:0.09}],
-  shot:[{x:0,y:578,dir:'r',per:1.60,len:1240,v:470,off:0.30},{x:0,y:641,dir:'r',per:1.30,len:1240,v:540,off:0.70}],
-  mine:[{x:320,y:652},{x:600,y:652},{x:880,y:652},{x:1130,y:652}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_14 = { name:'Minefield' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_15 =
-{ name:'Spin Cycle', hint:'Beams wheel over the gaps without pause. Cross while they point away — then climb through the fire.',
-  maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:0,
-  par:65, spawn:[70,641], exit:[1110,390],
-  p:[[0, 660, 1280, 60], [120, 540, 140, 18], [260, 420, 180, 18], [640, 420, 180, 18], [1020, 420, 180, 18]],
-  sp:[[540, 644, 80], [900, 644, 80], [200, 644, 50]],
-  txt:[[640, 150, "Beams wheel over the gaps"], [620, 125, "Cross while they point away"]],
-  saw:[{x:600,y:644,range:160,v:210}],
-  laser:[{x:760,y:60,len:600,per:2.00,on:1.70,vert:true,off:0.65}],
-  rot:[{x:540,y:300,len:130,per:2.20,off:0.74},{x:930,y:300,len:130,per:1.80,off:0.83}],
-  shot:[{x:1270,y:641,dir:'l',per:1.30,len:1240,v:540,off:0.50},{x:0,y:578,dir:'r',per:1.80,len:1240,v:470,off:0.30}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_15 = { name:'Spin Cycle' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_16 =
-{ name:'Crossfire', hint:'Bolts from both walls, blades under low ceilings. Hopping the low bolts is easy — until a blade is coming.',
-  maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:2,
-  par:65, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 1280, 60], [200, 540, 200, 18], [880, 540, 200, 18], [490, 560, 300, 18], [1130, 560, 150, 18]],
-  sp:[[430, 644, 50], [760, 644, 50]],
-  gem:[[300, 520], [980, 520]],
-  txt:[[640, 75, "Bolts from both walls"], [640, 100, "Two gems wait on the ledges"]],
-  laser:[{x:840,y:60,len:600,per:2.10,on:1.80,vert:true,off:0.31}],
-  pend:[{x:640,y:120,len:500,amp:.75,per:2.20,off:0.02},{x:1200,y:120,len:500,amp:.75,per:1.90,off:0.01}],
-  shot:[{x:0,y:641,dir:'r',per:1.30,len:1240,v:540,off:0.50},{x:1270,y:578,dir:'l',per:1.60,len:1240,v:470,off:0.20}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_16 = { name:'Crossfire' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_17 =
-{ name:'Collapse', hint:'The ceiling sheds spikes, a beam wheels over the gap, and the crushers keep counting. Climb anyway.',
-  maxEcho:3, echoEvery:3, freeRec:false, lethalEcho:true, needGems:2,
-  par:70, spawn:[70,641], exit:[1150,390],
-  p:[[0, 660, 1280, 60], [150, 540, 200, 18], [900, 540, 200, 18], [330, 420, 200, 18], [720, 420, 200, 18], [1050, 420, 200, 18]],
-  sp:[[560, 644, 50]],
-  gem:[[430, 400], [800, 400]],
-  txt:[[640, 75, "The ceiling sheds spikes"], [1000, 75, "A beam wheels over the gap"]],
-  crush:[{x:80,y:90,w:80,range:520,v:473,off:0.73},{x:600,y:90,w:80,range:520,v:578,off:0.82}],
-  rot:[{x:625,y:300,len:130,per:2.40,off:0.19}],
-  shot:[{x:1270,y:641,dir:'l',per:1.40,len:1240,v:540,off:0.80},{x:1270,y:578,dir:'l',per:1.90,len:1240,v:470,off:0.60}],
-  drop:[{x:250,y:558},{x:1000,y:558},{x:430,y:438},{x:800,y:438},{x:1150,y:438}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_17 = { name:'Collapse' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_18 =
-{ name:'Deadlock', hint:'Mines underfoot, bolts at both heights, a blade over the ledges. Three gems, no safe floor.',
-  maxEcho:3, echoEvery:2.5, freeRec:false, lethalEcho:true, needGems:3,
-  par:75, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 1280, 60], [250, 540, 200, 18], [600, 540, 200, 18], [950, 540, 200, 18]],
-  gem:[[350, 520], [700, 520], [1050, 520]],
-  txt:[[520, 75, "Mines underfoot, bolts at both heights"], [520, 100, "Three gems \u2014 no safe floor"]],
-  laser:[{x:700,y:60,len:600,per:2.30,on:2.00,vert:true,off:1.23},{x:900,y:60,len:600,per:2.60,on:2.30,vert:true,off:0.92}],
-  pend:[{x:500,y:120,len:500,amp:.75,per:2.10,off:0.54}],
-  shot:[{x:1270,y:641,dir:'l',per:1.20,len:1240,v:540,off:0.30},{x:1270,y:578,dir:'l',per:1.70,len:1240,v:470,off:1.00}],
-  mine:[{x:180,y:652},{x:520,y:652},{x:860,y:652},{x:1150,y:652}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_18 = { name:'Deadlock' };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_19 =
-{ name:'Gauntlet II', hint:'Saws, bolts, a wheeling beam, dropping spikes and lasers — and your shadows only 2.5s behind.',
-  maxEcho:3, echoEvery:2.5, freeRec:false, lethalEcho:true, needGems:3,
-  par:80, spawn:[70,641], exit:[1210,610],
-  p:[[0, 660, 1280, 60], [200, 540, 200, 18], [540, 540, 200, 18], [880, 540, 200, 18], [370, 420, 200, 18], [720, 420, 200, 18]],
-  sp:[[600, 644, 50]],
-  gem:[[300, 520], [640, 520], [470, 400]],
-  txt:[[640, 150, "Everything at once \u2014 again"], [640, 125, "Shadows only 2.5s behind"]],
-  saw:[{x:150,y:644,range:150,v:230},{x:700,y:524,range:120,v:180}],
-  laser:[{x:450,y:60,len:600,per:2.00,on:1.70,vert:true,off:1.67},{x:1000,y:60,len:600,per:2.40,on:2.10,vert:true,off:0.39}],
-  rot:[{x:600,y:300,len:130,per:2.20,off:0.60}],
-  shot:[{x:1270,y:641,dir:'l',per:1.10,len:1240,v:540,off:0.60},{x:1270,y:578,dir:'l',per:1.50,len:1240,v:470,off:0.10}],
-  drop:[{x:250,y:558},{x:980,y:558},{x:770,y:438}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_19 = { name:'Gauntlet II' };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
  par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
@@ -583,25 +488,9 @@ const level_2 =
   txt:[[140,590,'Jump over your own shadow to pass it!']],
 };
 /* Level component format — the unit the game engine consumes.
- Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
- par, spawn, exit, p, sp, d, b, gem, txt, saw, crush, laser, pend, rot, shot, drop, mine. */
-const level_20 =
-{ name:'The Last Step', hint:'Every trap the dark has, one last time. Four gems, shadows 2s behind. Good luck.',
-  maxEcho:3, echoEvery:2, freeRec:false, lethalEcho:true, needGems:4,
-  par:90, spawn:[70,641], exit:[1150,390],
-  p:[[0, 660, 1280, 60], [220, 540, 200, 18], [560, 540, 200, 18], [900, 540, 200, 18], [390, 420, 200, 18], [730, 420, 200, 18], [1050, 420, 200, 18]],
-  sp:[[540, 644, 50], [780, 644, 50]],
-  gem:[[320, 520], [660, 520], [1000, 520], [490, 400]],
-  txt:[[900, 75, "Every trap the dark has \u2014 one last time"]],
-  saw:[{x:150,y:644,range:120,v:240}],
-  crush:[{x:60,y:90,w:80,range:520,v:578,off:0.57}],
-  laser:[{x:380,y:60,len:600,per:2.00,on:1.70,vert:true,off:1.83},{x:720,y:60,len:600,per:2.20,on:1.90,vert:true,off:0.44}],
-  pend:[{x:480,y:120,len:500,amp:.75,per:2.00,off:0.19},{x:1040,y:120,len:500,amp:.75,per:1.80,off:0.19}],
-  rot:[{x:640,y:300,len:130,per:2.00,off:1.66}],
-  shot:[{x:1270,y:641,dir:'l',per:1.00,len:1240,v:540,off:0.20},{x:1270,y:578,dir:'l',per:1.50,len:1240,v:470,off:0.70}],
-  drop:[{x:320,y:558},{x:660,y:558},{x:1000,y:558},{x:490,y:438},{x:830,y:438}],
-  mine:[{x:160,y:652},{x:840,y:652},{x:1180,y:652}],
-};
+ Series 2 levels keep only their name here (the stage card shows it): this level's data and
+ build formula live in the server database and are fetched when the stage is clicked. */
+const level_20 = { name:'The Last Step' };
 /* Level component format — the unit the game engine consumes.
  Fields: name, hint, maxEcho, echoEvery, freeRec, lethalEcho, needGems,
  par, spawn, exit, p, sp, d, b, gem, txt.  See levels_manifest.js. */
@@ -754,7 +643,7 @@ function startLevelKeep(i,keepDeaths){
   SFX.btn(); updateHUD();
 }
 function nextLevel(){
-  if(G.lv+1<LEVELS.length)startLevel(G.lv+1);
+  if(G.lv+1<LEVELS.length)openLevel(G.lv+1); // a server level (series 2) loads its data first
   else {G.state='title';showTitle();}
 }
 
@@ -1299,6 +1188,7 @@ function showLevels(si){
   const {a,b}=seriesRange(si), nm=seriesName(si);
   G.state='title'; // menu context: nothing to resume, Esc does nothing here
   document.getElementById('levelsTitle').textContent='LEVELS '+faNum(a+1)+'-'+faNum(b)+(nm?' · '+nm.toUpperCase():'');
+  lvStatus('');
   buildGrid(si);
   showPanel('levelsPanel');
 }
@@ -1311,7 +1201,7 @@ function buildGrid(si){
     d.className='lvCard'+(done[i]?' done':'');
     d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
       '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
-    d.onclick=()=>{ac();startLevel(i)};
+    d.onclick=()=>{ac();openLevel(i)};
     grid.appendChild(d);
   }
 }
@@ -1501,6 +1391,59 @@ for(const id of LAY_IDS){
   hd.addEventListener('pointerdown',e=>{if(G.state!=='layout')return;e.preventDefault();e.stopPropagation();hd._on=true;try{hd.setPointerCapture(e.pointerId)}catch(err){}pull(e);});
   hd.addEventListener('pointermove',e=>{if(hd._on){e.preventDefault();pull(e);}});
   const done=()=>hd._on=false;hd.addEventListener('pointerup',done);hd.addEventListener('pointercancel',done);hd.addEventListener('lostpointercapture',done);
+}
+
+/* ---------- server levels: series 2 keeps its data and build formula out of the public files ---------- */
+/* A series 2 level file carries the level's name only (the stage card shows it). Clicking the stage loads
+   the level's data from the server database (GET /api/level/<n>) into LEVELS[i] for this session and caches
+   it AES-GCM encrypted (ss_lv2). The key is handed out by the server at run time (GET /api/levels/key) and
+   stays in memory: it is in neither the public build nor the cache, so the cache alone can never rebuild a level. */
+let lvKeyP=null; // this session's cache key (a promise of raw bytes); null = not requested (or to be requested again)
+function lvKey(){ // a failed request is forgotten, so the next stage asks again
+  if(!lvKeyP){
+    const p=apiFetch('/api/levels/key').then(r=>r&&typeof r.key==='string'?lvUnb64(r.key):null);
+    lvKeyP=p;p.then(k=>{if(!k&&lvKeyP===p)lvKeyP=null;});
+  }
+  return lvKeyP;
+}
+function lvCrypto(){return !!(window.crypto&&crypto.subtle&&typeof TextEncoder==='function');} // AES-GCM needs a secure context (https, localhost, file://)
+function lvB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
+function lvUnb64(s){const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return u;}
+function lvEnc(key,obj){ // AES-256-GCM under a fresh random iv per record
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']).then(k=>
+    crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)))).then(buf=>({iv:lvB64(iv),ct:lvB64(new Uint8Array(buf))}));
+}
+function lvDec(key,rec){
+  return crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']).then(k=>
+    crypto.subtle.decrypt({name:'AES-GCM',iv:lvUnb64(rec.iv)},k,lvUnb64(rec.ct))).then(buf=>JSON.parse(new TextDecoder().decode(buf)));
+}
+const lvCache=()=>{const c=lsGet('lv2',null);return c&&typeof c==='object'?c:{};}; // ss_lv2: {<level index>:{iv,ct}}
+const lvLoaded=i=>!!LEVELS[i].spawn; // a name-only stage card stub has no data yet
+function lvUse(i,data){if(!data||typeof data!=='object'||!data.spawn)return false;Object.assign(LEVELS[i],data);return true;}
+function lvKeep(i,data){ // the cache is always encrypted — never plain text; without Web Crypto there is no cache
+  if(!lvCrypto())return;
+  lvKey().then(k=>k?lvEnc(k,data):null).then(rec=>{if(!rec)return;const all=lvCache();all[i]=rec;lsSet('lv2',all);});
+}
+function lvRead(i){ // the encrypted cache first (opened with the server's key; a record under an old key simply fails to decrypt), then the server itself
+  const rec=lvCache()[i];
+  const hit=rec&&lvCrypto()?lvKey().then(k=>k?lvDec(k,rec).then(d=>lvUse(i,d),()=>false):false):Promise.resolve(false);
+  return hit.then(h=>h||apiFetch('/api/level/'+(i+1)).then(r=>{if(!r||!lvUse(i,r.data))return false;lvKeep(i,r.data);return true;}));
+}
+const lvBusy={}; // the load in flight, per level
+function lvLoad(i){ // resolves true once LEVELS[i] carries its data, false when the server cannot provide it
+  if(lvLoaded(i))return Promise.resolve(true);
+  if(lvBusy[i])return lvBusy[i];
+  const p=lvBusy[i]=lvRead(i); // registered first: whatever settles it clears the slot
+  return p.then(d=>{delete lvBusy[i];return d;},()=>{delete lvBusy[i];return false;});
+}
+let lvWant=0; // the stage asked for last: an older, slower load must not start its level afterwards
+function lvStatus(s){document.getElementById('lvStatus').textContent=s;}
+function lvFail(i){showLevels(Math.floor(i/SERIES));lvStatus('LEVEL '+faNum(i+1)+': DATA UNAVAILABLE \u2014 CHECK YOUR INTERNET CONNECTION');}
+function openLevel(i){ // starts level i; a server level (series 2) loads its data from the server first
+  if(lvLoaded(i)){startLevel(i);return;}
+  const w=++lvWant;lvStatus('LOADING\u2026');
+  lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
 }
 
 /* ---------- stage fitting ---------- */

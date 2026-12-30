@@ -10,3 +10,10 @@ class Layout(Base):
     layout = Column(Text, nullable=False)                      # JSON {<button id>: {x, y, s}}: the touch buttons the player arranged
     ts = Column(Integer, nullable=False, default=0)            # device timestamp of the last change: the newer record wins
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+class Level(Base):
+    __tablename__ = "levels"
+
+    id = Column(Integer, primary_key=True)             # level number (1-based), as the stage cards show it
+    data = Column(Text, nullable=False)                # JSON: the level's data and build formula — every field of the level component but name, which the game's public stage card carries
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

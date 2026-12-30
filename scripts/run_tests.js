@@ -2,7 +2,12 @@
 const {execSync}=require('child_process');
 const fs=require('fs');
 const path=require('path');
-const js=fs.readFileSync(path.join(__dirname,'ss_test.js'),'utf8');
+// Series 2 level data lives in the server database, not in the build: hand the suite the real levels
+// straight from that file, so the stage replays still run against the real data.
+const lvdb=()=>{try{
+  return execSync(`python3 -I -c "import sqlite3,json;c=sqlite3.connect('${path.join(__dirname,'..','server','shadowstep.sqlite')}');print(json.dumps({str(i):json.loads(d) for i,d in c.execute('select id,data from levels')}))"`,{encoding:'utf8'});
+}catch(e){console.log('WARN: could not read server/shadowstep.sqlite - the series 2 stage replays will fail');return '{}';}};
+const js='window.__SS_DB='+lvdb()+';\n'+fs.readFileSync(path.join(__dirname,'ss_test.js'),'utf8');
 const b64=Buffer.from(js).toString('base64');
 const cmd=`agent-browser eval "eval(atob('${b64}'))"`;
 try{
