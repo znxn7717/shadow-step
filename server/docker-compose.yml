@@ -1,18 +1,15 @@
+# server/docker-compose.yml
 services:
-  shadowstep_server:
+  shadowstep:
     build: .
-    container_name: shadowstep_server
+    container_name: shadowstep
     ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    environment:
-      PROJECT_DB_PATH: /app/data/shadowstep.sqlite   # the committed, encrypted project database
-      PUBLIC_BUILD: /app/public/shadow-step.html # the public web build, for referral copies
+      - "8010:8000"
     volumes:
       - ../data:/app/data:ro
       - ../dist:/app/public:ro
-      - server_data:/app/storage                   # orders database lives here (encrypted, never committed)
     restart: unless-stopped
-volumes:
-  server_data:
+    develop:
+      watch:
+        - action: rebuild
+          path: .
