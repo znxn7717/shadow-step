@@ -2,7 +2,7 @@
 /* ================= GAME STATE ================= */
 const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
   manual:[], bestRuns:[], scores:{},
-  gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0};
+  gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0, introT:0}; // introT: seconds into the level intro card
 const P={x:0,y:0,vx:0,vy:0,w:26,h:38,onGround:false,coyote:0,jbuf:0,
   face:1, sq:1, alive:true};
 let doorOpenT=0; // 0..1 animation
@@ -37,14 +37,13 @@ function startLevelKeep(i,keepDeaths){
   G.lv=i; const lvl=LEVELS[i];
   G.state='play'; G.t=0; G.runTick=0; G.run=[]; G.manual=[];
   G.gemsGot=0; G.needGems=lvl.needGems||0; if(!keepDeaths)G.deaths=0;
-  G.shake=0; G.winT=0; G.deadT=0;
+  G.shake=0; G.winT=0; G.deadT=0; G.introT=0;
   if(lvl.gem)for(const g of lvl.gem)g.got=false;
   resetHazards(lvl);
   P.x=lvl.spawn[0];P.y=lvl.spawn[1];P.vx=0;P.vy=0;P.alive=true;P.sq=1;P.face=1;
   doorOpenT=0; recStart=-1;
   keys.left=keys.right=keys.jump=false; jumpPressed=false; // reset stuck inputs
-  hidePanels(); hideMsg();
-  showHint(lvl.hint,4200);
+  hidePanels(); hideMsg(); hideHint(); // the level hint lives on the intro card only
   SFX.btn(); updateHUD();
 }
 function nextLevel(){

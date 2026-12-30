@@ -102,13 +102,25 @@
     const tops=els.map(e=>e.getBoundingClientRect().top);
     return els.length>=5&&tops.length===els.length&&(Math.max(...tops)-Math.min(...tops))<3;});
 
-  // --- fixed 60 Hz simulation: one second of frames gives the same state at any refresh rate ---
+  // --- fixed 60 Hz simulation: one second of play after the level intro gives the same state at any refresh rate ---
+  const runFrames=sec=>{last=1e6;acc=0;for(let i=1;i<=Math.round(60*sec);i++)simulate(1e6+i*1000/60);}; // 60 fps frames
   T('fixed-step-any-refresh-rate',()=>{
     const run=hz=>{startLevel(0);keys.right=true;last=1e6;acc=0;
-      for(let i=1;i<=hz;i++)simulate(1e6+i*1000/hz);
+      for(let i=1;i<=Math.round(hz*(INTRO_END+1));i++)simulate(1e6+i*1000/hz); // intro first, then 1 s of play
       keys.right=false;return [G.t,G.runTick,P.x];};
     const a=run(60);
     return [30,120,144].map(run).every(r=>Math.abs(Math.round(r[0]/TICK)-Math.round(a[0]/TICK))<=1&&Math.abs(r[1]-a[1])<=1&&Math.abs(r[2]-a[2])<8);});
+
+  // --- level intro: title + hint on an opaque card; the run starts only once it has fully faded ---
+  T('intro-holds-the-run',()=>{startLevel(0);keys.right=true;runFrames(INTRO_END-.5);
+    const held=G.introT<INTRO_END&&G.t===0&&G.runTick===0&&P.x===LEVELS[0].spawn[0];
+    runFrames(1);keys.right=false;return held&&G.introT>=INTRO_END&&G.t>=TICK&&P.x>LEVELS[0].spawn[0];});
+  T('intro-dims-the-stage',()=>{fit();startLevel(0);G.introT=1;render(); // EXIT outline (world 1154,590) is dimmed by the card
+    const px=()=>ctx.getImageData(Math.round((OX+1154*K)*DPR),Math.round((OY+590*K)*DPR),1,1).data[0];
+    const dim=px();G.introT=INTRO_END;render();return dim*4<px();});
+  T('intro-discards-early-presses',()=>{startLevel(0);KD('Space');KU('Space');recPressed=true;runFrames(INTRO_END+.3);
+    return P.vy===0&&P.y===LEVELS[0].spawn[1]&&recStart<0&&G.manual.length===0;});
+  T('no-bottom-hint-at-level-start',()=>{startLevel(0);return !document.getElementById('hint').classList.contains('show');});
 
   // --- responsive stage: fills the window; wide windows stretch edge platforms to the walls ---
   T('stage-fills-window',()=>{fit();const st=document.getElementById('stage');

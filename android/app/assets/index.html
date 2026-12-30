@@ -666,7 +666,7 @@ const ECHO_COLOR='#9a9a9a';
 /* ================= GAME STATE ================= */
 const G={state:'title', lv:0, deaths:0, t:0, runTick:0, run:[],
   manual:[], bestRuns:[], scores:{},
-  gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0};
+  gemsGot:0, needGems:0, shake:0, winT:0, deadT:0, hintT:0, introT:0}; // introT: seconds into the level intro card
 const P={x:0,y:0,vx:0,vy:0,w:26,h:38,onGround:false,coyote:0,jbuf:0,
   face:1, sq:1, alive:true};
 let doorOpenT=0; // 0..1 animation
@@ -701,14 +701,13 @@ function startLevelKeep(i,keepDeaths){
   G.lv=i; const lvl=LEVELS[i];
   G.state='play'; G.t=0; G.runTick=0; G.run=[]; G.manual=[];
   G.gemsGot=0; G.needGems=lvl.needGems||0; if(!keepDeaths)G.deaths=0;
-  G.shake=0; G.winT=0; G.deadT=0;
+  G.shake=0; G.winT=0; G.deadT=0; G.introT=0;
   if(lvl.gem)for(const g of lvl.gem)g.got=false;
   resetHazards(lvl);
   P.x=lvl.spawn[0];P.y=lvl.spawn[1];P.vx=0;P.vy=0;P.alive=true;P.sq=1;P.face=1;
   doorOpenT=0; recStart=-1;
   keys.left=keys.right=keys.jump=false; jumpPressed=false; // reset stuck inputs
-  hidePanels(); hideMsg();
-  showHint(lvl.hint,4200);
+  hidePanels(); hideMsg(); hideHint(); // the level hint lives on the intro card only
   SFX.btn(); updateHUD();
 }
 function nextLevel(){
@@ -1159,12 +1158,14 @@ function drawSign(t){
   ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
   ctx.restore();
 }
+/* level intro card: holds INTRO_HOLD s, then fades over INTRO_FADE s; the run starts only once it is fully gone */
+const INTRO_HOLD=2.4, INTRO_FADE=.6, INTRO_END=INTRO_HOLD+INTRO_FADE;
 function drawReadyIntro(){
-  // level name splash at run start
-  if(G.t>1.6)return;
-  const a=clamp(1.4-G.t,0,1);
+  if(G.introT>=INTRO_END)return;
+  const a=clamp((INTRO_END-G.introT)/INTRO_FADE,0,1);
   ctx.save();ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
+  // opaque black hides the stage (signs, platforms) so the title and hint read clearly
+  ctx.fillStyle='#000';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -1204,6 +1205,7 @@ function showHint(s,dur){
   h.textContent=s;h.classList.add('show');
   clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('show'),dur||2500);
 }
+function hideHint(){const h=document.getElementById('hint');clearTimeout(h._t);h.classList.remove('show');}
 function showPanel(id){hidePanels();document.getElementById(id).classList.add('show');}
 function hidePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));}
 function pause(){G.state='pause';showPanel('pausePanel');SFX.btn();}
@@ -1279,7 +1281,10 @@ function simulate(ts){
   else{
     const t0=G.t;
     acc+=dt;
-    while(acc>=TICK&&G.state==='play'){step();acc-=TICK;}
+    while(acc>=TICK&&G.state==='play'){
+      if(G.introT<INTRO_END){G.introT+=TICK;acc-=TICK;jumpPressed=recPressed=false;} // run starts only once the intro card has fully faded
+      else{step();acc-=TICK;}
+    }
     if(G.t>t0&&Math.floor(t0)!==Math.floor(G.t))SFX.tick();
     updateTimer(); updateHUD();
   }

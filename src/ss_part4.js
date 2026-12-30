@@ -179,12 +179,14 @@ function drawSign(t){
   ctx.fillText(t[2],clamp(t[0],half+16,W-half-16),t[1]);
   ctx.restore();
 }
+/* level intro card: holds INTRO_HOLD s, then fades over INTRO_FADE s; the run starts only once it is fully gone */
+const INTRO_HOLD=2.4, INTRO_FADE=.6, INTRO_END=INTRO_HOLD+INTRO_FADE;
 function drawReadyIntro(){
-  // level name splash at run start
-  if(G.t>1.6)return;
-  const a=clamp(1.4-G.t,0,1);
+  if(G.introT>=INTRO_END)return;
+  const a=clamp((INTRO_END-G.introT)/INTRO_FADE,0,1);
   ctx.save();ctx.globalAlpha=a;
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
+  // opaque black hides the stage (signs, platforms) so the title and hint read clearly
+  ctx.fillStyle='#000';ctx.fillRect(VIEW.x0,VIEW.y0,VIEW.x1-VIEW.x0,VIEW.y1-VIEW.y0);
   ctx.fillStyle='#fff';ctx.textAlign='center';
   ctx.font='900 54px Arial,sans-serif';
   ctx.fillText('LEVEL '+faNum(G.lv+1)+': '+LEVELS[G.lv].name.toUpperCase(),W/2,H/2-10);
@@ -224,6 +226,7 @@ function showHint(s,dur){
   h.textContent=s;h.classList.add('show');
   clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('show'),dur||2500);
 }
+function hideHint(){const h=document.getElementById('hint');clearTimeout(h._t);h.classList.remove('show');}
 function showPanel(id){hidePanels();document.getElementById(id).classList.add('show');}
 function hidePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));}
 function pause(){G.state='pause';showPanel('pausePanel');SFX.btn();}
@@ -299,7 +302,10 @@ function simulate(ts){
   else{
     const t0=G.t;
     acc+=dt;
-    while(acc>=TICK&&G.state==='play'){step();acc-=TICK;}
+    while(acc>=TICK&&G.state==='play'){
+      if(G.introT<INTRO_END){G.introT+=TICK;acc-=TICK;jumpPressed=recPressed=false;} // run starts only once the intro card has fully faded
+      else{step();acc-=TICK;}
+    }
     if(G.t>t0&&Math.floor(t0)!==Math.floor(G.t))SFX.tick();
     updateTimer(); updateHUD();
   }
