@@ -5,8 +5,14 @@
 # every build signs with the same key, so any new APK installs over any
 # previous one like an update. Do NOT delete or regenerate it.
 # Override: SHADOWSTEP_KS / SHADOWSTEP_KS_PASS.
+# PRIVATE=1 packages the private edition instead (dist/shadow-step-private.apk, built by build.sh with
+# the series 2 level data embedded, so every stage plays without the server).
 set -e
 cd "$(dirname "$0")/.."
+
+PRIVATE="${PRIVATE:-}"
+HTML="shadow-step${PRIVATE:+-private}.html"
+APK="shadow-step${PRIVATE:+-private}.apk"
 
 TOOLS="${ANDROID_TOOLS:-tools}"
 BT="$TOOLS/build-tools/34.0.0"
@@ -23,7 +29,7 @@ done
 # fresh web build is part of the APK asset
 bash scripts/build.sh >/dev/null
 mkdir -p "$DL" "$APP/assets" android/keystore "$OUT/classes" "$OUT/dex"
-cp "$DL/shadow-step.html" "$APP/assets/index.html"
+cp "$DL/$HTML" "$APP/assets/index.html"
 
 echo "== 1/6 compile (ECJ) =="
 java -jar "$ECJ" -source 8 -target 8 \
@@ -74,8 +80,8 @@ fi
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out "$OUT/ShadowStep.apk" "$OUT/aligned.apk"
 "$BT/apksigner" verify --print-certs "$OUT/ShadowStep.apk" | head -3
-cp "$OUT/ShadowStep.apk" "$DL/shadow-step.apk"
+cp "$OUT/ShadowStep.apk" "$DL/$APK"
 echo ""
-echo "DONE: $DL/shadow-step.apk ($(du -h "$DL/shadow-step.apk" | cut -f1))"
+echo "DONE: $DL/$APK ($(du -h "$DL/$APK" | cut -f1))"
 echo "Note: first install of any sideloaded APK triggers a Google Play Protect"
 echo "'unknown developer' warning — normal for every sideloaded APK (see README)."

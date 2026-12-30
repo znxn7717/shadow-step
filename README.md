@@ -35,7 +35,10 @@ is clicked (see [Server](#server-touch-layout-sync-and-series-2-levels)), so
 those stages need the game to reach the server — a copy served over http(s)
 uses its own origin, a copy opened from a file (the APK) needs `SS_API` set to
 the server URL. Series 1 can be hosted anywhere you like (GitHub Pages, any
-static host) with no server at all.
+static host) with no server at all. The **private editions**
+(`dist/shadow-step-private.html` / `dist/shadow-step-private.apk`, see
+[Build from source](#build-from-source)) embed the series 2 data, so every
+stage plays there without a server.
 
 ## Install on Android
 
@@ -70,6 +73,13 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 # android (fetch tools once: java + curl + unzip)
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
+
+# private editions: the series 2 level data is read from the encrypted server
+# database (python3 with the server/requirements.txt packages) and embedded, so
+# every stage plays without the server; they are gitignored — deliver them as
+# files, never commit them
+PRIVATE=1 scripts/build.sh       # -> dist/shadow-step-private.html
+PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 
 # gameplay regression suite (104 cases, headless browser; reads the series 2 levels
 # from the encrypted server/shadowstep.sqlite, so python3 with the packages of
@@ -109,11 +119,14 @@ contract.
 `name` alone — that is what the stage cards show — and nothing else, so the
 public build cannot build those stages. Clicking a series 2 stage calls
 `GET /api/level/<n>`, which reads the level's data (every other field of the
-level component) from the `levels` table of `server/shadowstep.sqlite`; the
-game merges it into `LEVELS[i]` for the session and caches it encrypted (see
+level component) from the `levels` table of `server/shadowstep.sqlite` and
+answers it AES-GCM encrypted — it never leaves the server in plain text; the
+game opens it in memory, merges it into `LEVELS[i]` for the session and caches
+the encrypted record as received (see
 [Server](#server-touch-layout-sync-and-series-2-levels)). Without the server a
 series 2 stage cannot start: the stage list then reports that its data is
-unavailable. Series 1 is untouched by this.
+unavailable. Only the private editions embed the data. Series 1 is untouched
+by this.
 
 Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
 `lethalEcho`, `needGems`, `par` (target time in seconds), `spawn`, `exit`,
@@ -230,7 +243,7 @@ endpoints, each behind the optional `X-API-Key` (`API_KEY` in `server/.env`):
 | `GET /api/layout/{device_id}` | the device's saved layout (`layout: null` = default buttons) |
 | `PUT /api/layout/{device_id}` with `{layout, ts}` | save it; an older `ts` never overwrites a newer record |
 | `DELETE /api/layout/{device_id}` | back to the defaults |
-| `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table — `{id, data}`; 404 for a level the database does not hold |
+| `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table, AES-256-GCM encrypted under the key of `GET /api/levels/key` — `{id, iv, ct}`, never plain text; 404 for a level the database does not hold |
 | `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with |
 
 The `levels` table (`id` = level number, `data` = the level's fields as JSON
@@ -241,16 +254,18 @@ random string so caches survive restarts); without it every server process
 starts with a fresh random key, and caches written under an older key simply
 fail to decrypt and are fetched again.
 
-The game's level cache (`ss_lv2` in `localStorage`) is the one place series 2
-data touches the device, so it is **encrypted**: each level is stored as
-AES-256-GCM ciphertext (`{iv, ct}`) under the key from `GET /api/levels/key`,
-and that key is kept in memory for the session only — it is written neither to
-the cache nor anywhere else on the device. On a later session the game asks the
-server for the key again and opens the cache locally (no level re-download);
-without the server the cache stays ciphertext and cannot build a level. The
-module lives in `src/ss_part4.js` ("server levels"); without Web Crypto (no
-secure context) the game plays the fetched level but caches nothing — it never
-writes plain text.
+Series 2 data is **encrypted all the way into the game**: the server answers
+`GET /api/level/<n>` with AES-256-GCM ciphertext (`{iv, ct}`) under the key of
+`GET /api/levels/key`, a key the game keeps in memory for the session only — it
+is written neither to the cache nor anywhere else on the device. The game's
+level cache (`ss_lv2` in `localStorage`) is the one place series 2 data touches
+the device, so it holds exactly that encrypted record: neither a captured
+answer nor the cache alone can build a level. On a later session the game asks
+the server for the key again and opens the cache locally (no level
+re-download); without the server the cache stays ciphertext and cannot build a
+level. The module lives in `src/ss_part4.js` ("server levels"); without Web
+Crypto (no secure context) a series 2 stage cannot load at all — nothing is
+ever requested, received or written in plain text.
 
 `device_id` is a random id the game keeps in its cache (`ss_tdev`, 16–128 chars
 of `[A-Za-z0-9_-]`); a layout is validated button by button (`x`, `y` in 0..1,
@@ -349,15 +364,15 @@ src/                  game source (four parts, concatenated by build.sh)
   ss_part4.js         rendering, panels, save system, main loop, touch-layout editor
   levels/             per-level components + manifest (see above)
 scripts/
-  build.sh            concat parts + inject levels -> dist/shadow-step.html
-  build_apk.sh        full APK build (compile/dex/package/align/sign)
+  build.sh            concat parts + inject levels -> dist/shadow-step.html (PRIVATE=1: + series 2 data -> dist/shadow-step-private.html)
+  build_apk.sh        full APK build (compile/dex/package/align/sign; PRIVATE=1 -> dist/shadow-step-private.apk)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
   run_web_tests.sh    95-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
 server/               FastAPI API + database: touch-button layout sync, series 2 level data (see "Server")
-dist/                 final artifacts (single-file HTML and APK)
+dist/                 final artifacts (single-file HTML and APK; the gitignored private editions are built here too)
 ```
 
 The launcher icon is minimal and monochrome: a white runner with its gray

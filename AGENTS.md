@@ -100,10 +100,18 @@ code**
 - Deliver ALL changes as **one single patch file** applicable with
   `git apply`, so the owner can review everything before committing —
   AI agents never commit or push themselves.
-- Together with the patch, deliver the **built game files themselves**:
-  the web build (`dist/shadow-step.html`) and the Android build
-  (`dist/shadow-step.apk`) — the owner wants exactly **three files** per
-  delivery: patch + web build + APK.
+- Together with the patch, deliver the **built game files themselves**: the
+  public web build (`dist/shadow-step.html`), the public Android build
+  (`dist/shadow-step.apk`), the **private** web build
+  (`dist/shadow-step-private.html`) and the **private** Android build
+  (`dist/shadow-step-private.apk`) — the owner wants exactly **five files**
+  per delivery: patch + public web build + public APK + private web build +
+  private APK.
+- The private editions (`PRIVATE=1 scripts/build.sh` and
+  `PRIVATE=1 scripts/build_apk.sh`) embed the series 2 level data from the
+  server database, so every stage plays without the server. They are
+  gitignored (`dist/shadow-step-private.*`): deliver them as files and never
+  commit or push them.
 - Every patch comes with a **short, fitting commit message** the owner can
   paste when committing that patch (one line, imperative mood, e.g.
   "Fix adaptive launcher icon foreground") and apply one line command "cd shadow-step && git apply patch-name.patch".

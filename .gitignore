@@ -7,6 +7,10 @@ build/
 scripts/_check.js
 *.tmp
 
+# the private editions (PRIVATE=1 scripts/build.sh / build_apk.sh) embed the series 2
+# level data: they are delivered as files and never committed
+dist/shadow-step-private.*
+
 # OS cruft
 .DS_Store
 Thumbs.db

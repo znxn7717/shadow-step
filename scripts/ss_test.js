@@ -304,19 +304,23 @@
     return ok&&G.state==='title'&&document.getElementById('titleScreen').classList.contains('show')&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5;});
   if(!wasTouch){touchUI.classList.remove('on');fit();} lsSet('tlayout',null);layoutCur=null;applyLayout();
 
-  // --- series 2 levels are server levels: a click loads the data from the server database and caches it
-  //     AES-GCM encrypted under a key the server hands out at run time; the key is never stored on the client ---
+  // --- series 2 levels are server levels: a click loads the data from the server database — it arrives
+  //     AES-GCM encrypted and is cached exactly as received, under a key the server hands out at run time and never stores ---
   const AT=async(name,fn)=>{try{R.push(((await fn())?'PASS':'FAIL')+' '+name)}catch(e){R.push('ERR '+name+': '+e.message)}}; // a test that awaits native crypto
   const until=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(r=>setTimeout(r,5));return f();};
   const S2D={hint:'server-only hint',maxEcho:2,echoEvery:4,freeRec:false,lethalEcho:true,needGems:0,par:45,spawn:[70,641],exit:[1210,610],p:[[0,660,1280,60]]};
   const KEY=lvB64(new Uint8Array(32).fill(7)),OLD=lvB64(new Uint8Array(32).fill(9)); // two AES-256 keys, as the server hands them out
+  const enc=(key,obj)=>{const iv=crypto.getRandomValues(new Uint8Array(12)); // the server's answer format: AES-256-GCM under a fresh iv
+    return crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']).then(k=>
+      crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)))).then(buf=>({iv:lvB64(iv),ct:lvB64(new Uint8Array(buf))}));};
+  const S2REC=await enc(lvUnb64(KEY),S2D);
   const stub=()=>{LEVELS[10]={name:'Pendulum Pass'};G.lv=0;}; // a fresh session: the name-only card stub, no data
-  const mockLv=(key,data)=>{const calls=[],real=window.fetch,api=SS_API;SS_API='https://ss.example'; // fake server answering key + level requests (real promises: the crypto they trigger is async)
-    window.fetch=(u,o)=>{calls.push([String(u),o&&o.method]);return Promise.resolve({ok:true,json:()=>String(u).endsWith('/api/levels/key')?{key}:{id:11,data}})};
+  const mockLv=(key,rec)=>{const calls=[],real=window.fetch,api=SS_API;SS_API='https://ss.example'; // fake server answering key + encrypted level requests (real promises: the crypto they trigger is async)
+    window.fetch=(u,o)=>{calls.push([String(u),o&&o.method]);return Promise.resolve({ok:true,json:()=>String(u).endsWith('/api/levels/key')?{key}:{id:11,iv:rec.iv,ct:rec.ct}})};
     return {calls,done:()=>{window.fetch=real;SS_API=api;lvKeyP=null;}};};
   const card0=()=>[...document.querySelectorAll('#stageGrid .lvCard')][0];
   const inLevel10=()=>G.state==='play'&&G.lv===10;
-  await AT('server-level-loads-from-server-on-click',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2D);try{
+  await AT('server-level-loads-from-server-on-click',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2REC);try{
     card0().dispatchEvent(new Event('click'));
     const asked=G.state==='title'&&G.lv===0&&document.getElementById('lvStatus').textContent==='LOADING\u2026';
     const playing=await until(inLevel10),cached=await until(()=>lvCache()[10]);
@@ -326,13 +330,13 @@
     const c=lvCache()[10],raw=localStorage.getItem('ss_lv2')||'';
     return !!c&&typeof c.iv==='string'&&typeof c.ct==='string'&&raw.length>0&&!raw.includes('spawn')&&!raw.includes('server-only')&&
       !Object.keys(localStorage).some(k=>(localStorage.getItem(k)||'').includes(KEY));});
-  await AT('server-level-cache-restores-with-the-server-key-only',async()=>{stub();const m=mockLv(KEY,S2D);try{
+  await AT('server-level-cache-restores-with-the-server-key-only',async()=>{stub();const m=mockLv(KEY,S2REC);try{
     const ok=await lvLoad(10);
     return ok===true&&LEVELS[10].spawn[0]===70&&LEVELS[10].hint==='server-only hint'&&m.calls.length===1&&m.calls[0][0]==='https://ss.example/api/levels/key';}finally{m.done();showTitle();}});
   await AT('server-level-cache-is-useless-without-the-server',async()=>{stub();const real=window.fetch,api=SS_API;SS_API='';window.fetch=()=>Promise.resolve({ok:false});try{
     const ok=await lvLoad(10);
     return ok===false&&LEVELS[10].spawn===undefined&&!!lvCache()[10];}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
-  await AT('server-level-stale-cache-is-refetched',async()=>{stub();lsSet('lv2',{10:await lvEnc(lvUnb64(OLD),S2D)});const old=lsGet('lv2',{})[10],m=mockLv(KEY,S2D);try{
+  await AT('server-level-stale-cache-is-refetched',async()=>{stub();lsSet('lv2',{10:await enc(lvUnb64(OLD),S2D)});const old=lsGet('lv2',{})[10],m=mockLv(KEY,S2REC);try{
     const ok=await lvLoad(10);
     return ok===true&&LEVELS[10].spawn[0]===70&&m.calls.some(c=>c[0]==='https://ss.example/api/level/11')&&
       !!(await until(()=>lvCache()[10]&&lvCache()[10].ct!==old.ct));}finally{m.done();showTitle();}});
@@ -340,13 +344,13 @@
     window.fetch=()=>Promise.resolve({ok:false});try{
     card0().dispatchEvent(new Event('click'));await until(()=>document.getElementById('lvStatus').textContent.includes('UNAVAILABLE'));
     return G.state==='title'&&document.getElementById('levelsPanel').classList.contains('show')&&LEVELS[10].spawn===undefined;}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
-  await AT('next-level-loads-a-server-level',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2D);try{
+  await AT('next-level-loads-a-server-level',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2REC);try{
     startLevel(9);nextLevel();
     return !!(await until(inLevel10))&&LEVELS[10].spawn[0]===70;}finally{m.done();showTitle();}});
-  await AT('server-level-without-web-crypto-plays-but-caches-nothing',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2D),sub=crypto.subtle; // no AES-GCM: never a plain-text cache
+  await AT('server-level-without-web-crypto-requests-nothing-in-plain',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2REC),sub=crypto.subtle; // no AES-GCM: no request at all — the data is never asked for in plain text
     Object.defineProperty(window.crypto,'subtle',{value:undefined,configurable:true});try{
       const ok=await lvLoad(10);
-      return ok===true&&LEVELS[10].spawn[0]===70&&m.calls.length===1&&m.calls[0][0].endsWith('/api/level/11')&&!lvCache()[10];}
+      return ok===false&&LEVELS[10].spawn===undefined&&m.calls.length===0&&!lvCache()[10];}
     finally{Object.defineProperty(window.crypto,'subtle',{value:sub,configurable:true});m.done();showTitle();}});
   lsSet('lv2',{});lvKeyP=null;
 

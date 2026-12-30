@@ -484,9 +484,10 @@ for(const id of LAY_IDS){
 
 /* ---------- server levels: series 2 keeps its data and build formula out of the public files ---------- */
 /* A series 2 level file carries the level's name only (the stage card shows it). Clicking the stage loads
-   the level's data from the server database (GET /api/level/<n>) into LEVELS[i] for this session and caches
-   it AES-GCM encrypted (ss_lv2). The key is handed out by the server at run time (GET /api/levels/key) and
-   stays in memory: it is in neither the public build nor the cache, so the cache alone can never rebuild a level. */
+   the level's data from the server database (GET /api/level/<n>) into LEVELS[i] for this session. The data
+   arrives AES-GCM encrypted and is cached exactly as received (ss_lv2): the key is handed out by the server at
+   run time (GET /api/levels/key) and stays in memory, so neither the cache nor a captured answer alone can
+   ever rebuild a level — the data is never requested, received or written in plain text. */
 let lvKeyP=null; // this session's cache key (a promise of raw bytes); null = not requested (or to be requested again)
 function lvKey(){ // a failed request is forgotten, so the next stage asks again
   if(!lvKeyP){
@@ -498,11 +499,6 @@ function lvKey(){ // a failed request is forgotten, so the next stage asks again
 function lvCrypto(){return !!(window.crypto&&crypto.subtle&&typeof TextEncoder==='function');} // AES-GCM needs a secure context (https, localhost, file://)
 function lvB64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
 function lvUnb64(s){const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return u;}
-function lvEnc(key,obj){ // AES-256-GCM under a fresh random iv per record
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  return crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']).then(k=>
-    crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)))).then(buf=>({iv:lvB64(iv),ct:lvB64(new Uint8Array(buf))}));
-}
 function lvDec(key,rec){
   return crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']).then(k=>
     crypto.subtle.decrypt({name:'AES-GCM',iv:lvUnb64(rec.iv)},k,lvUnb64(rec.ct))).then(buf=>JSON.parse(new TextDecoder().decode(buf)));
@@ -510,14 +506,14 @@ function lvDec(key,rec){
 const lvCache=()=>{const c=lsGet('lv2',null);return c&&typeof c==='object'?c:{};}; // ss_lv2: {<level index>:{iv,ct}}
 const lvLoaded=i=>!!LEVELS[i].spawn; // a name-only stage card stub has no data yet
 function lvUse(i,data){if(!data||typeof data!=='object'||!data.spawn)return false;Object.assign(LEVELS[i],data);return true;}
-function lvKeep(i,data){ // the cache is always encrypted — never plain text; without Web Crypto there is no cache
-  if(!lvCrypto())return;
-  lvKey().then(k=>k?lvEnc(k,data):null).then(rec=>{if(!rec)return;const all=lvCache();all[i]=rec;lsSet('lv2',all);});
+function lvOpen(rec){ // opens an encrypted record (the cache's or the server's answer) with the session key; null when there is none to open
+  return rec&&typeof rec.ct==='string'&&lvCrypto()?lvKey().then(k=>k?lvDec(k,rec).catch(()=>null):null):Promise.resolve(null);
 }
-function lvRead(i){ // the encrypted cache first (opened with the server's key; a record under an old key simply fails to decrypt), then the server itself
-  const rec=lvCache()[i];
-  const hit=rec&&lvCrypto()?lvKey().then(k=>k?lvDec(k,rec).then(d=>lvUse(i,d),()=>false):false):Promise.resolve(false);
-  return hit.then(h=>h||apiFetch('/api/level/'+(i+1)).then(r=>{if(!r||!lvUse(i,r.data))return false;lvKeep(i,r.data);return true;}));
+function lvKeep(i,rec){const all=lvCache();all[i]=rec;lsSet('lv2',all);} // the cache is the server's encrypted record itself — never plain text
+function lvRead(i){ // the cache first (a record under an old key simply fails to decrypt), then the server; without AES-GCM nothing is requested
+  if(!lvCrypto())return Promise.resolve(false);
+  return lvOpen(lvCache()[i]).then(d=>d&&lvUse(i,d)?true:apiFetch('/api/level/'+(i+1)).then(r=>lvOpen(r).then(d=>{
+    if(!d||!lvUse(i,d))return false;lvKeep(i,r);return true;})));
 }
 const lvBusy={}; // the load in flight, per level
 function lvLoad(i){ // resolves true once LEVELS[i] carries its data, false when the server cannot provide it

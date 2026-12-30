@@ -5,9 +5,13 @@
 # Premium (paid) levels live only in the PRIVATE repo as extra pack entries —
 # the public build must never include them.
 # Output: dist/shadow-step.html
+# PRIVATE=1 builds the private edition instead (dist/shadow-step-private.html): the series 2 level data is read
+# from the server database (python3 with the server/requirements.txt packages) and embedded, so every stage
+# plays without the server. The private edition is gitignored: it is delivered as a file, never committed.
 set -e
 cd "$(dirname "$0")/.."
-OUT=dist/shadow-step.html
+PRIVATE="${PRIVATE:-}"
+OUT="dist/shadow-step${PRIVATE:+-private}.html"
 mkdir -p dist
 
 # 1. assemble the levels payload: components + manifest (order matters)
@@ -23,7 +27,14 @@ PART2=$(awk -v inj="$LEVELS_JS" '
     }
   }' src/ss_part2.js)
 
-# 3. concat all parts into the single-file build
+# 3. the private edition: embed the series 2 data right after the manifest. Appended here, not passed
+#    through awk, because the JSON carries backslash escapes that awk -v would rewrite.
+if [ -n "$PRIVATE" ]; then
+  PART2="$PART2
+$(python3 -I -c "import json,os;from dotenv import load_dotenv;from sqlcipher3 import dbapi2 as s;q=chr(39);load_dotenv('server/.env');load_dotenv('server/env.example');c=s.connect('server/shadowstep.sqlite');c.execute('PRAGMA key = '+q+os.environ['DB_PASSWORD'].replace(q,q*2)+q);d={str(i):json.loads(t) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
+fi
+
+# 4. concat all parts into the single-file build
 {
   cat src/ss_part1.html
   printf '%s\n' "$PART2"
@@ -32,7 +43,7 @@ PART2=$(awk -v inj="$LEVELS_JS" '
   echo '</script></body></html>'
 } > "$OUT.tmp"
 
-# 4. syntax check the JS portion
+# 5. syntax check the JS portion
 {
   printf '%s\n' "$PART2"
   cat src/ss_part3.js

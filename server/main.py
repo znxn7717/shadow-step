@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from eth_account import Account
 from dotenv import load_dotenv
 from eth_utils import keccak
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from schemas import LayoutIn
 from models import Layout, Level
 import logging
@@ -77,12 +78,14 @@ def delete_layout(device_id: str, db: Session = Depends(get_db)):
 
 @app.get('/api/level/{level_id}')
 def get_level(level_id: int, db: Session = Depends(get_db)):
-    """A server-side level's data and build formula (series 2), read from the database on demand.
-    The name is not part of it: the game's public stage card carries the name."""
+    """A server-side level's data and build formula (series 2), AES-256-GCM encrypted under the key of
+    GET /api/levels/key — it never leaves the server in plain text; the game opens it in memory only."""
     row = db.query(Level).filter(Level.id == level_id).first()
     if not row:
         raise HTTPException(status_code=404, detail='unknown level')
-    return {"id": level_id, "data": json.loads(row.data)}
+    iv = os.urandom(12)
+    ct = AESGCM(base64.b64decode(LEVEL_CACHE_KEY)).encrypt(iv, row.data.encode(), None)
+    return {"id": level_id, "iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(ct).decode()}
 
 @app.get('/api/levels/key')
 def get_levels_key():
