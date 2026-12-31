@@ -185,6 +185,71 @@
     margin-top:.35em;font-size:.9em;}
   #layoutUI button:disabled{opacity:.35;pointer-events:none;}
   #laySel{min-width:7em;color:var(--dim);}
+
+  /* ---------- ProPlay: the promoter program on the title ---------- */
+  .btnPro{display:flex;align-items:center;justify-content:center;gap:.7em;margin:.35em auto .1em;padding:.42em 1.2em;
+    background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);font-size:1em;letter-spacing:.08em;}
+  .btnPro:hover{background:rgba(255,255,255,.12);}
+  .btnPro svg{width:1.15em;height:1.15em;display:block;}
+  .btnPro .ppName{font-weight:900;}
+
+  /* ProPlay page: flat cards in an alternating rhythm — outline / inverted / outline, every card centered */
+  #proPanel .card{width:min(92%,46em);text-align:left;}
+  .ppHead{text-align:center;margin-bottom:1.1em;}
+  .ppTitle{font-size:2em;font-weight:900;letter-spacing:.16em;color:var(--fg);}
+  .ppTag{color:var(--dim);font-size:1.05em;margin-top:.15em;}
+  .ppRow,.ppFacts{display:flex;gap:.7em;margin-bottom:.9em;}
+  .ppCard,.ppFact{flex:1 1 0;min-width:0;padding:.85em .95em .95em;border-radius:.9em;border:1px solid rgba(255,255,255,.35);
+    animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;}
+  .ppCard.inv,.ppFact.inv{background:#fff;border-color:#fff;color:#000;}
+  .ppCard{text-align:center;}
+  .ppCard:nth-child(2){animation-delay:.07s;}
+  .ppCard:nth-child(3){animation-delay:.14s;}
+  .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em auto .35em;}
+  .ppNum{font-size:.68em;font-weight:900;letter-spacing:.22em;color:var(--dim);}
+  .ppCard b,.ppFact b{display:block;font-size:.95em;letter-spacing:.08em;}
+  .ppCard span,.ppFact span{display:block;font-size:.8em;line-height:1.45;color:var(--dim);margin-top:.2em;}
+  .ppCard.inv span,.ppFact.inv span{color:rgba(0,0,0,.6);}
+  .ppCard.inv .ppNum{color:rgba(0,0,0,.45);}
+  .ppFact:nth-child(1){animation-delay:.21s;}
+  .ppFact:nth-child(2){animation-delay:.28s;}
+  @keyframes ppIn{from{transform:translateY(.6em);opacity:0}100%{transform:none;opacity:1}}
+  /* the builder: the one action of the page */
+  .ppBuild{padding:1em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;}
+  .ppLbl{font-size:.72em;font-weight:900;letter-spacing:.18em;color:var(--dim);margin-bottom:.5em;}
+  .ppIn{display:flex;flex-wrap:wrap;gap:.6em;}
+  .ppIn input{flex:1 1 13em;min-width:0;font-family:inherit;font-size:max(1em,16px);font-weight:600;color:#fff;
+    letter-spacing:.02em;background:transparent;border:1px solid rgba(255,255,255,.55);border-radius:.6em;
+    padding:.5em .8em;outline:none;}
+  .ppIn input:focus{border-color:#fff;}
+  .ppIn input.bad{border-color:var(--red);}
+  .ppIn button{margin:0;font-size:1em;padding:.5em 1.9em;}
+  .ppIn button:disabled{opacity:.5;pointer-events:none;}
+  .ppHint{font-size:.78em;color:var(--dim);margin-top:.5em;}
+  .ppErr{display:none;font-size:.85em;font-weight:600;color:var(--red);margin-top:.5em;}
+  .ppErr.show{display:block;}
+  .ppErr.show~.ppHint{display:none;} /* the error replaces the helper line */
+  .ppLinks{display:none;margin-top:.9em;padding-top:.8em;border-top:1px solid rgba(255,255,255,.25);}
+  .ppLinks.show{display:block;}
+  .ppLinks .ppLbl{margin-bottom:.45em;}
+  .ppDl{display:inline-flex;align-items:center;gap:.4em;margin:.15em .4em .15em 0;padding:.4em 1.1em;border-radius:.7em;
+    font-size:.95em;font-weight:700;text-decoration:none;} /* <a> styled like the buttons: the button rules only cover <button> */
+  .ppDl:hover{background:rgba(255,255,255,.12);}
+  .ppDl svg{width:1em;height:1em;display:block;}
+  .ppBal{font-size:.85em;color:var(--dim);margin-top:.55em;}
+  .ppBal b{color:#fff;font-size:1.2em;}
+  .ppBack{text-align:center;}
+  @media (max-width:640px){
+    .ppRow,.ppFacts{flex-direction:column;gap:.6em;}
+  }
+  @media (max-height:480px){ /* phone landscape: tighter so the payout facts stay in view */
+    .ppTitle{font-size:1.6em;}
+    .ppHead{margin-bottom:.6em;}
+    .ppRow,.ppFacts{margin-bottom:.6em;}
+    .ppCard,.ppFact{padding:.6em .8em .7em;}
+    .ppBuild{padding:.7em .9em;}
+    .ppHint{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -267,6 +332,9 @@
       <div class="tagline">Your past moves come back as <b>shadows</b>.<br>
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
+      <button class="btnPro" id="btnProPlay" title="ProPlay: promote the game and earn">
+        <span class="ppName">PROPLAY ✦</span>
+      </button>
       <div class="titleInfo">
         <div id="packGrid"></div>
         <div class="legend">
@@ -316,6 +384,43 @@
       <button class="btnTiny" id="btnMuteP">Sound: ON</button>
       <button class="btnTiny touchOnly" id="btnLayoutP">CUSTOMIZE BUTTONS</button><br>
       <button class="btnTiny" id="btnExitP">EXIT</button>
+    </div>
+  </div>
+
+  <!-- ProPlay: the promoter program — three steps, the build form, the payout facts -->
+  <div class="panel" id="proPanel">
+    <div class="card">
+      <div class="ppHead">
+        <div class="ppTitle">PROPLAY</div>
+        <div class="ppTag">Promote Play &amp; Earn</div>
+      </div>
+      <div class="ppRow">
+        <div class="ppCard"><div class="ppNum">01</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <b>PROMOTE</b><span>Hand out your own build of the game</span></div>
+        <div class="ppCard inv"><div class="ppNum">02</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
+          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div>
+        <div class="ppCard"><div class="ppNum">03</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>
+          <b>STREAM</b><span>Earn more from stream the game. Turn your audience into pure income</span></div>
+      </div>
+      <div class="ppBuild">
+        <div class="ppLbl">YOUR EVM WALLET ADDRESS</div>
+        <div class="ppIn">
+          <input id="ppAddr" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x&#8230;" aria-label="EVM wallet address">
+          <button class="btnMain" id="btnProRun">RUN</button>
+        </div>
+        <div class="ppErr" id="ppErr"></div>
+        <div class="ppHint">Payouts arrive in USDC (on Polygon) at this address</div>
+        <div class="ppHint">Token Contract Address: 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359</div>
+        <div class="ppLinks" id="ppLinks"></div>
+      </div>
+      <div class="ppFacts">
+        <div class="ppFact inv"><b>MIN PAYOUT &#183; 2 USDC</b><span>Keeps self-referrals from becoming a 50% discount on your own purchases</span></div>
+        <div class="ppFact"><b>AUTO PAYOUTS</b><span>Every UTC day your balance settles to your wallet, automatically</span></div>
+      </div>
+      <div class="ppBack"><button class="btnSub" id="btnProBack">&#8592; BACK</button></div>
     </div>
   </div>
  </div>

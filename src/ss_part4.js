@@ -380,6 +380,7 @@ function titlePos(t){
 /* ---------- touch button layout: PUBG-style editor for size and position; cached, synced to the server ---------- */
 /* A layout is {<button id>:{x,y,s}}: x,y = the button center as a fraction of the stage, s = its size × the CSS default. */
 let SS_API='', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
+let SS_REFERRER=''; // referral code of a personalized build (the promoter's wallet address, built by the server for ProPlay); '' = the public build
 let layoutRec=null, layoutCur=null; // saved record {ts,b} (b=null: defaults restored at ts); the layout in use (null = CSS defaults)
 let layoutWork=null, layoutFrom='title', layoutSel=null; // editor: the layout being edited, the panel it opened from, the selected button
 let DEF={}; // default geometry per button, measured from the CSS by fit()
@@ -531,6 +532,56 @@ function openLevel(i){ // starts level i; a server level (series 2) loads its da
   lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
 }
 
+/* ---------- ProPlay: promote the game and earn ---------- */
+/* A promoter enters an EVM wallet address and presses RUN: the server registers the address (it is the referral code of
+   that promoter's personalized builds), builds the public web and Android versions with it embedded as SS_REFERRER, and
+   the page lists both downloads. The balance (micro-USDC) comes from the server for the saved wallet (ss_ppaddr). */
+const PP_RE=/^0x[0-9a-fA-F]{40}$/, PP_DL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
+let ppBusy=false; // a build request is in flight
+const ppAddr=()=>lsGet('ppaddr','');
+const ppValid=a=>PP_RE.test(a); // the server also checks the EIP-55 checksum of mixed-case input
+const ppUsd=m=>(Math.floor((Number(m)||0)/1e4)/100).toFixed(2); // micro-USDC as 2 decimals, never rounded up past the real figure
+function ppBal(m){ // the balance shown on the ProPlay page (kept in the cache for the next visit)
+  lsSet('ppbal',m);
+  const el=document.getElementById('ppBal2');if(el)el.textContent=ppUsd(m);
+}
+function ppErr(s){ // '' clears it
+  const e=document.getElementById('ppErr');e.textContent=s;e.classList.toggle('show',!!s);
+  document.getElementById('ppAddr').classList.toggle('bad',!!s);
+}
+function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand)
+  const box=document.getElementById('ppLinks');
+  if(!ppValid(a)){box.classList.remove('show');box.innerHTML='';return;}
+  const base=apiBase()+'/api/proplay/file/'+a+'/';
+  box.innerHTML='<div class="ppLbl">YOUR BUILDS &#183; DOWNLOAD &amp; SHARE</div>'+
+    '<a class="btnSub ppDl" href="'+base+'web">'+PP_DL+'WEB VERSION</a>'+
+    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_DL+'ANDROID APK</a>'+
+    '<div class="ppBal">BALANCE <b id="ppBal2">'+ppUsd(lsGet('ppbal',0))+'</b> USDC</div>';
+  box.classList.add('show');
+}
+function showPro(){
+  G.state='title';showPanel('proPanel');SFX.btn();
+  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);
+}
+function ppRun(){
+  const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
+  if(ppBusy)return;
+  if(!ppValid(a)){ppErr('That is not a valid EVM address \u2014 check it and try again.');return;}
+  if(!apiBase()){ppErr('Check your internet connection');return;}
+  const done=()=>{ppBusy=false;b.disabled=false;b.textContent='RUN';};
+  ppErr('');ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
+  const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:a})};
+  if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
+  fetch(apiBase()+'/api/proplay/run',o) // unlike apiFetch: the server's reason for a refusal is shown
+    .then(r=>r.json().then(d=>{if(r.ok)return d;throw d&&typeof d.detail==='string'?d.detail:'error';}))
+    .then(r=>{
+      if(typeof r.address!=='string'||!ppValid(r.address)){done();ppErr('The server could not build your versions \u2014 try again in a moment.');return;}
+      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);if(typeof r.balance==='number')ppBal(r.balance);
+      done();SFX.win();},
+      e=>{done();ppErr(/invalid/i.test(e)?'That is not a valid EVM address \u2014 check it and try again.':
+        /too many/i.test(e)?'Too many builds in a row \u2014 try again in a minute.':'The server could not build your versions \u2014 try again in a moment.');});
+}
+
 /* ---------- stage fitting ---------- */
 /* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
    bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
@@ -577,6 +628,12 @@ document.getElementById('btnLayReset').onclick=()=>layoutReset();
 document.getElementById('btnLayBack').onclick=()=>{SFX.btn();layoutDone();};
 document.getElementById('btnLaySm').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s-.1);
 document.getElementById('btnLayLg').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s+.1);
+/* ProPlay */
+document.getElementById('btnProPlay').onclick=()=>showPro();
+document.getElementById('btnProBack').onclick=()=>{SFX.btn();showTitle();};
+document.getElementById('btnProRun').onclick=()=>{ac();ppRun();};
+document.getElementById('ppAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ppRun();}});
+document.getElementById('ppAddr').addEventListener('input',()=>ppErr(''));
 
 syncMuteBtns();
 showTitle();

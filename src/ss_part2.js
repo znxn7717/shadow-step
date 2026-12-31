@@ -36,6 +36,7 @@ const keys={left:false,right:false,jump:false};
 let jumpPressed=false, recPressed=false, anyKeyStart=false;
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return; // typing a form field (the ProPlay wallet address) is not game input
   if(e.repeat){const m=KEYMAP[e.code];if(m)keys[m]=true;return;}
   if(e.code==='KeyE')recPressed=true;
   if(e.code==='KeyR'&&G.state==='play')startLevel(G.lv);

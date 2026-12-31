@@ -186,17 +186,14 @@
   #layoutUI button:disabled{opacity:.35;pointer-events:none;}
   #laySel{min-width:7em;color:var(--dim);}
 
-  /* ---------- ProPlay: the promoter program on the title; the button also shows the balance ---------- */
+  /* ---------- ProPlay: the promoter program on the title ---------- */
   .btnPro{display:flex;align-items:center;justify-content:center;gap:.7em;margin:.35em auto .1em;padding:.42em 1.2em;
     background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);font-size:1em;letter-spacing:.08em;}
   .btnPro:hover{background:rgba(255,255,255,.12);}
   .btnPro svg{width:1.15em;height:1.15em;display:block;}
   .btnPro .ppName{font-weight:900;}
-  .btnPro .ppBal{display:inline-flex;align-items:center;gap:.3em;padding-left:.7em;border-left:1px solid rgba(255,255,255,.35);
-    color:var(--dim);font-size:.82em;font-weight:700;letter-spacing:.02em;}
-  .btnPro .ppBal b{color:#fff;}
 
-  /* ProPlay page: flat cards in an alternating rhythm — outline / inverted / outline, left / center / right */
+  /* ProPlay page: flat cards in an alternating rhythm — outline / inverted / outline, every card centered */
   #proPanel .card{width:min(92%,46em);text-align:left;}
   .ppHead{text-align:center;margin-bottom:1.1em;}
   .ppTitle{font-size:2em;font-weight:900;letter-spacing:.16em;color:var(--fg);}
@@ -205,12 +202,10 @@
   .ppCard,.ppFact{flex:1 1 0;min-width:0;padding:.85em .95em .95em;border-radius:.9em;border:1px solid rgba(255,255,255,.35);
     animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;}
   .ppCard.inv,.ppFact.inv{background:#fff;border-color:#fff;color:#000;}
-  .ppCard:nth-child(1){text-align:left;}
-  .ppCard:nth-child(2){text-align:center;animation-delay:.07s;}
-  .ppCard:nth-child(3){text-align:right;animation-delay:.14s;}
-  .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em 0 .35em;}
-  .ppCard:nth-child(2) svg{margin-left:auto;margin-right:auto;}
-  .ppCard:nth-child(3) svg{margin-left:auto;}
+  .ppCard{text-align:center;}
+  .ppCard:nth-child(2){animation-delay:.07s;}
+  .ppCard:nth-child(3){animation-delay:.14s;}
+  .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em auto .35em;}
   .ppNum{font-size:.68em;font-weight:900;letter-spacing:.22em;color:var(--dim);}
   .ppCard b,.ppFact b{display:block;font-size:.95em;letter-spacing:.08em;}
   .ppCard span,.ppFact span{display:block;font-size:.8em;line-height:1.45;color:var(--dim);margin-top:.2em;}
@@ -246,8 +241,6 @@
   .ppBack{text-align:center;}
   @media (max-width:640px){
     .ppRow,.ppFacts{flex-direction:column;gap:.6em;}
-    .ppCard:nth-child(3){text-align:left;}
-    .ppCard:nth-child(2) svg,.ppCard:nth-child(3) svg{margin-left:0;}
   }
   @media (max-height:480px){ /* phone landscape: tighter so the payout facts stay in view */
     .ppTitle{font-size:1.6em;}
@@ -340,9 +333,7 @@
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
       <button class="btnPro" id="btnProPlay" title="ProPlay: promote the game and earn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>
-        <span class="ppName">PROPLAY</span>
-        <span class="ppBal"><b id="ppBalance">0.00</b> USDC</span>
+        <span class="ppName">✦ PROPLAY</span>
       </button>
       <div class="titleInfo">
         <div id="packGrid"></div>
@@ -405,15 +396,15 @@
       </div>
       <div class="ppRow">
         <div class="ppCard"><div class="ppNum">01</div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
-          <b>SHARE</b><span>Hand out your own build of the game</span></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M12 15.5V12M12 12H8.5C7.1 12 6 10.9 6 9.5V8.5M12 12h3.5c1.4 0 2.5-1.1 2.5-2.5V8.5"/></svg>
+          <b>FORK</b><span>Hand out your own build of the game (RUN)</span></div>
         <div class="ppCard inv"><div class="ppNum">02</div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
-          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div>
-        <div class="ppCard"><div class="ppNum">03</div>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>
           <b>STREAM</b><span>Earn more from stream the game. Turn your audience into pure income</span></div>
-      </div>
+        <div class="ppCard"><div class="ppNum">03</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
+          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div> 
+        </div>
       <div class="ppBuild">
         <div class="ppLbl">YOUR EVM WALLET ADDRESS</div>
         <div class="ppIn">
@@ -422,7 +413,7 @@
         </div>
         <div class="ppErr" id="ppErr"></div>
         <div class="ppHint">Payouts arrive in USDC (on Polygon) at this address</div>
-        <div class="ppHint">Token Contract Address: ...</div>
+        <div class="ppHint">Token Contract Address: 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359</div>
         <div class="ppLinks" id="ppLinks"></div>
       </div>
       <div class="ppFacts">
@@ -1282,7 +1273,7 @@ function scoreChip(v){ // trophy + latest standing score; red when negative
   return '<span class="chip'+(v<0?' neg':'')+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>'+faNum(v)+'</span>';
 }
 function showTitle(){
-  G.state='title';showPanel('titleScreen');buildPacks();ppSync();
+  G.state='title';showPanel('titleScreen');buildPacks();
 }
 function buildPacks(){
   const grid=document.getElementById('packGrid'),done=lsGet('done',{});
@@ -1558,7 +1549,7 @@ function openLevel(i){ // starts level i; a server level (series 2) loads its da
   lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
 }
 
-/* ---------- ProPlay: promote the game and earn; the title button also shows the balance ---------- */
+/* ---------- ProPlay: promote the game and earn ---------- */
 /* A promoter enters an EVM wallet address and presses RUN: the server registers the address (it is the referral code of
    that promoter's personalized builds), builds the public web and Android versions with it embedded as SS_REFERRER, and
    the page lists both downloads. The balance (micro-USDC) comes from the server for the saved wallet (ss_ppaddr). */
@@ -1567,13 +1558,9 @@ let ppBusy=false; // a build request is in flight
 const ppAddr=()=>lsGet('ppaddr','');
 const ppValid=a=>PP_RE.test(a); // the server also checks the EIP-55 checksum of mixed-case input
 const ppUsd=m=>(Math.floor((Number(m)||0)/1e4)/100).toFixed(2); // micro-USDC as 2 decimals, never rounded up past the real figure
-function ppBal(m){ // one balance everywhere: the title button and the ProPlay page
+function ppBal(m){ // the balance shown on the ProPlay page (kept in the cache for the next visit)
   lsSet('ppbal',m);
-  for(const id of ['ppBalance','ppBal2']){const el=document.getElementById(id);if(el)el.textContent=ppUsd(m);}
-}
-function ppSync(){ // the cached figure first, then the server's for the saved wallet
-  const a=ppAddr();document.getElementById('ppBalance').textContent=ppUsd(a?lsGet('ppbal',0):0);
-  if(a)apiFetch('/api/proplay/balance/'+a).then(r=>{if(r&&ppAddr()===a&&typeof r.balance==='number')ppBal(r.balance);});
+  const el=document.getElementById('ppBal2');if(el)el.textContent=ppUsd(m);
 }
 function ppErr(s){ // '' clears it
   const e=document.getElementById('ppErr');e.textContent=s;e.classList.toggle('show',!!s);
@@ -1591,7 +1578,7 @@ function ppLinks(a){ // the downloads of the saved wallet's builds (the server b
 }
 function showPro(){
   G.state='title';showPanel('proPanel');SFX.btn();
-  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);ppSync();
+  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);
 }
 function ppRun(){
   const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
