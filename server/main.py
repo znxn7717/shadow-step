@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 # Filter OPTIONS from log
 logging.getLogger("uvicorn.access").addFilter(type('F', (logging.Filter,), {'filter': lambda self, r: 'OPTIONS' not in r.getMessage()})())
 
-load_dotenv(".env", override=True)
+load_dotenv("../.env", override=True)
 
 # AES-256-GCM key the game encrypts its level cache with
 LEVEL_CACHE_KEY = base64.b64encode(hashlib.sha256((secrets.token_urlsafe(32)).encode()).digest()).decode()

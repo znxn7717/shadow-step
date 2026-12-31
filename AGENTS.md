@@ -67,13 +67,13 @@ code**
 7. **"The database" / "the server database"** means exactly the one file
    committed in this repository: `server/shadowstep.sqlite` — the server
    reads that same file. It is SQLCipher-encrypted; its password is
-   `DB_PASSWORD` in `server/env.example` — take it from there whenever you
+   `DB_PASSWORD` in `env.example` — take it from there whenever you
    read or change that file (`server/db.py` and `scripts/run_tests.js` load
-   it the same way: a `DB_PASSWORD` in `server/.env` wins over
+   it the same way: a `DB_PASSWORD` in `.env` wins over
    `env.example`). That a password sits in `env.example` is the owner's
    deliberate decision: it is the development password, and once the
    agent-based development is finished the owner will change it and keep the
-   real one in `server/.env` only. Know this plan and do **not** warn the
+   real one in `.env` only. Know this plan and do **not** warn the
    owner about the security of that password.
 
 ### Code rules

@@ -233,10 +233,12 @@ default positions and sizes.
 ## Server: touch-layout sync and series 2 levels
 
 `server/` is a small FastAPI app on the SQLCipher-encrypted database
-`server/shadowstep.sqlite`, opened with `DB_PASSWORD` (`server/.env` wins over the
-committed `server/env.example`); `create_all_tables()` adds any missing table at
-start-up, so deploying the sync needs no migration. The game uses five client
-endpoints, each behind the optional `X-API-Key` (`API_KEY` in `server/.env`):
+`server/shadowstep.sqlite`, opened with `DB_PASSWORD` (a root `.env` wins over the
+committed root `env.example`); `create_all_tables()` adds any missing table at
+start-up, so deploying the sync needs no migration. The root
+`docker-compose.yml` builds `server/` and hands both env files to the container as
+environment variables. The game uses five client endpoints, each behind the
+optional `X-API-Key` (`API_KEY` in `.env`):
 
 | Endpoint | Purpose |
 |---|---|
@@ -249,7 +251,7 @@ endpoints, each behind the optional `X-API-Key` (`API_KEY` in `server/.env`):
 The `levels` table (`id` = level number, `data` = the level's fields as JSON
 without `name`, `updated_at`) is filled by hand — the series 2 levels 11–20 are
 committed in `server/shadowstep.sqlite`, and the server reads that file. The
-cache key is derived from `LEVEL_CACHE_SECRET` in `server/.env` (set a long
+cache key is derived from `LEVEL_CACHE_SECRET` in the root `.env` (set a long
 random string so caches survive restarts); without it every server process
 starts with a fresh random key, and caches written under an older key simply
 fail to decrypt and are fetched again.
@@ -270,8 +272,8 @@ ever requested, received or written in plain text.
 `device_id` is a random id the game keeps in its cache (`ss_tdev`, 16–128 chars
 of `[A-Za-z0-9_-]`); a layout is validated button by button (`x`, `y` in 0..1,
 `s` in 0.3..4, ids of `[A-Za-z]{1,8}`). The server address and key are never
-written into the source: `scripts/build.sh` reads them from `server/env.example`
-(a value in `server/.env` wins) and builds them in at the `//__SS_API__` marker
+written into the source: `scripts/build.sh` reads them from the root `env.example`
+(a value in `.env` wins) and builds them in at the `//__SS_API__` marker
 of the layout module in `src/ss_part4.js` — the series 2
 level requests go through the same ones: `SS_API` (empty
 = the page's own origin when the game is served over http(s); an `https://` URL
@@ -374,6 +376,8 @@ scripts/
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
 server/               FastAPI API + database: touch-button layout sync, series 2 level data (see "Server")
+docker-compose.yml    Compose file for the server: builds server/ and hands env.example/.env to the container as environment variables
+env.example           committed env values (DB_PASSWORD, SS_API, SS_API_KEY); an untracked .env beside it overrides them
 dist/                 final artifacts (single-file HTML and APK; the gitignored private editions are built here too)
 ```
 

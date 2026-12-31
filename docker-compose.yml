@@ -1,15 +1,18 @@
-# server/docker-compose.yml
+# docker-compose.yml
 services:
   shadowstep:
-    build: .
+    build: ./server
     container_name: shadowstep
     ports:
       - "8010:8000"
+    env_file:
+      - ./env.example
+      - path: ./.env
+        required: false
     volumes:
-      - ../data:/app/data:ro
-      - ../dist:/app/public:ro
+      - ./dist:/app/public:ro
     restart: unless-stopped
     develop:
       watch:
         - action: rebuild
-          path: .
+          path: ./server

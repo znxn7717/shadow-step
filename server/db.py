@@ -10,9 +10,9 @@ import os
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(funcName)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# DB_PASSWORD opens the SQLCipher database: server/.env wins over env.example
-load_dotenv(".env")
-load_dotenv("env.example")
+# DB_PASSWORD opens the SQLCipher database: the env files at the repo root, .env winning over env.example (in the container both come from docker-compose env_file)
+load_dotenv("../.env")
+load_dotenv("../env.example")
 DB_PASSWORD = os.environ["DB_PASSWORD"]
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///./shadowstep.sqlite"

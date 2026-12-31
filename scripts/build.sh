@@ -31,13 +31,13 @@ PART2=$(awk -v inj="$LEVELS_JS" '
 #    through awk, because the JSON carries backslash escapes that awk -v would rewrite.
 if [ -n "$PRIVATE" ]; then
   PART2="$PART2
-$(python3 -I -c "import json,os;from dotenv import load_dotenv;from sqlcipher3 import dbapi2 as s;q=chr(39);load_dotenv('server/.env');load_dotenv('server/env.example');c=s.connect('server/shadowstep.sqlite');c.execute('PRAGMA key = '+q+os.environ['DB_PASSWORD'].replace(q,q*2)+q);d={str(i):json.loads(t) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
+$(python3 -I -c "import json,os;from dotenv import load_dotenv;from sqlcipher3 import dbapi2 as s;q=chr(39);load_dotenv('.env');load_dotenv('env.example');c=s.connect('server/shadowstep.sqlite');c.execute('PRAGMA key = '+q+os.environ['DB_PASSWORD'].replace(q,q*2)+q);d={str(i):json.loads(t) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
 fi
 
-# 3. SS_API / SS_API_KEY are never written into the source: they are read from server/env.example (a value in
-#    server/.env wins) and inserted at the //__SS_API__ marker of ss_part4.js — through a file, not awk -v,
+# 3. SS_API / SS_API_KEY are never written into the source: they are read from env.example at the repo root (a
+#    value in .env wins) and inserted at the //__SS_API__ marker of ss_part4.js — through a file, not awk -v,
 #    which would rewrite backslash escapes in them.
-envval() { local v=''; for f in server/env.example server/.env; do
+envval() { local v=''; for f in env.example .env; do
   [ -f "$f" ] && v=$(grep "^$1=" "$f" | tail -n 1 | cut -d= -f2-)
 done; case $v in \"*\") v=${v#\"}; v=${v%\"};; \'*) v=${v#\'}; v=${v%\'};; esac; printf '%s' "$v"; } # KEY=VALUE from the env files, surrounding quotes dropped
 jsstr() { local v=$1; v=${v//\\/\\\\}; v=${v//\'/\\\'}; printf "'%s'" "$v"; } # value -> single-quoted JS string
