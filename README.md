@@ -269,8 +269,10 @@ ever requested, received or written in plain text.
 
 `device_id` is a random id the game keeps in its cache (`ss_tdev`, 16–128 chars
 of `[A-Za-z0-9_-]`); a layout is validated button by button (`x`, `y` in 0..1,
-`s` in 0.3..4, ids of `[A-Za-z]{1,8}`). The server address and key are the two
-constants at the top of the layout module in `src/ss_part4.js` — the series 2
+`s` in 0.3..4, ids of `[A-Za-z]{1,8}`). The server address and key are never
+written into the source: `scripts/build.sh` reads them from `server/env.example`
+(a value in `server/.env` wins) and builds them in at the `//__SS_API__` marker
+of the layout module in `src/ss_part4.js` — the series 2
 level requests go through the same ones: `SS_API` (empty
 = the page's own origin when the game is served over http(s); an `https://` URL
 must be set for copies opened from a file — the APK — otherwise the sync is off

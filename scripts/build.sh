@@ -34,12 +34,25 @@ if [ -n "$PRIVATE" ]; then
 $(python3 -I -c "import json,os;from dotenv import load_dotenv;from sqlcipher3 import dbapi2 as s;q=chr(39);load_dotenv('server/.env');load_dotenv('server/env.example');c=s.connect('server/shadowstep.sqlite');c.execute('PRAGMA key = '+q+os.environ['DB_PASSWORD'].replace(q,q*2)+q);d={str(i):json.loads(t) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
 fi
 
+# 3. SS_API / SS_API_KEY are never written into the source: they are read from server/env.example (a value in
+#    server/.env wins) and inserted at the //__SS_API__ marker of ss_part4.js — through a file, not awk -v,
+#    which would rewrite backslash escapes in them.
+envval() { local v=''; for f in server/env.example server/.env; do
+  [ -f "$f" ] && v=$(grep "^$1=" "$f" | tail -n 1 | cut -d= -f2-)
+done; case $v in \"*\") v=${v#\"}; v=${v%\"};; \'*) v=${v#\'}; v=${v%\'};; esac; printf '%s' "$v"; } # KEY=VALUE from the env files, surrounding quotes dropped
+jsstr() { local v=$1; v=${v//\\/\\\\}; v=${v//\'/\\\'}; printf "'%s'" "$v"; } # value -> single-quoted JS string
+mkdir -p build
+printf "let SS_API=%s, SS_API_KEY=%s; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key\n" \
+  "$(jsstr "$(envval SS_API)")" "$(jsstr "$(envval SS_API_KEY)")" > build/ss_api.js
+PART4=$(awk -v f=build/ss_api.js '$0=="//__SS_API__"{getline l<f;print l;next}{print}' src/ss_part4.js)
+rm -f build/ss_api.js
+
 # 4. concat all parts into the single-file build
 {
   cat src/ss_part1.html
   printf '%s\n' "$PART2"
   cat src/ss_part3.js
-  cat src/ss_part4.js
+  printf '%s\n' "$PART4"
   echo '</script></body></html>'
 } > "$OUT.tmp"
 
@@ -47,7 +60,7 @@ fi
 {
   printf '%s\n' "$PART2"
   cat src/ss_part3.js
-  cat src/ss_part4.js
+  printf '%s\n' "$PART4"
 } > scripts/_check.js
 node --check scripts/_check.js && echo "JS SYNTAX OK"
 rm -f scripts/_check.js
