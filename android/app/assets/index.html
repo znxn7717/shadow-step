@@ -185,6 +185,78 @@
     margin-top:.35em;font-size:.9em;}
   #layoutUI button:disabled{opacity:.35;pointer-events:none;}
   #laySel{min-width:7em;color:var(--dim);}
+
+  /* ---------- ProPlay: the promoter program on the title; the button also shows the balance ---------- */
+  .btnPro{display:flex;align-items:center;justify-content:center;gap:.7em;margin:.35em auto .1em;padding:.42em 1.2em;
+    background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);font-size:1em;letter-spacing:.08em;}
+  .btnPro:hover{background:rgba(255,255,255,.12);}
+  .btnPro svg{width:1.15em;height:1.15em;display:block;}
+  .btnPro .ppName{font-weight:900;}
+  .btnPro .ppBal{display:inline-flex;align-items:center;gap:.3em;padding-left:.7em;border-left:1px solid rgba(255,255,255,.35);
+    color:var(--dim);font-size:.82em;font-weight:700;letter-spacing:.02em;}
+  .btnPro .ppBal b{color:#fff;}
+
+  /* ProPlay page: flat cards in an alternating rhythm — outline / inverted / outline, left / center / right */
+  #proPanel .card{width:min(92%,46em);text-align:left;}
+  .ppHead{text-align:center;margin-bottom:1.1em;}
+  .ppTitle{font-size:2em;font-weight:900;letter-spacing:.16em;color:var(--fg);}
+  .ppTag{color:var(--dim);font-size:1.05em;margin-top:.15em;}
+  .ppRow,.ppFacts{display:flex;gap:.7em;margin-bottom:.9em;}
+  .ppCard,.ppFact{flex:1 1 0;min-width:0;padding:.85em .95em .95em;border-radius:.9em;border:1px solid rgba(255,255,255,.35);
+    animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;}
+  .ppCard.inv,.ppFact.inv{background:#fff;border-color:#fff;color:#000;}
+  .ppCard:nth-child(1){text-align:left;}
+  .ppCard:nth-child(2){text-align:center;animation-delay:.07s;}
+  .ppCard:nth-child(3){text-align:right;animation-delay:.14s;}
+  .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em 0 .35em;}
+  .ppCard:nth-child(2) svg{margin-left:auto;margin-right:auto;}
+  .ppCard:nth-child(3) svg{margin-left:auto;}
+  .ppNum{font-size:.68em;font-weight:900;letter-spacing:.22em;color:var(--dim);}
+  .ppCard b,.ppFact b{display:block;font-size:.95em;letter-spacing:.08em;}
+  .ppCard span,.ppFact span{display:block;font-size:.8em;line-height:1.45;color:var(--dim);margin-top:.2em;}
+  .ppCard.inv span,.ppFact.inv span{color:rgba(0,0,0,.6);}
+  .ppCard.inv .ppNum{color:rgba(0,0,0,.45);}
+  .ppFact:nth-child(1){animation-delay:.21s;}
+  .ppFact:nth-child(2){animation-delay:.28s;}
+  @keyframes ppIn{from{transform:translateY(.6em);opacity:0}100%{transform:none;opacity:1}}
+  /* the builder: the one action of the page */
+  .ppBuild{padding:1em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;}
+  .ppLbl{font-size:.72em;font-weight:900;letter-spacing:.18em;color:var(--dim);margin-bottom:.5em;}
+  .ppIn{display:flex;flex-wrap:wrap;gap:.6em;}
+  .ppIn input{flex:1 1 13em;min-width:0;font-family:inherit;font-size:max(1em,16px);font-weight:600;color:#fff;
+    letter-spacing:.02em;background:transparent;border:1px solid rgba(255,255,255,.55);border-radius:.6em;
+    padding:.5em .8em;outline:none;}
+  .ppIn input:focus{border-color:#fff;}
+  .ppIn input.bad{border-color:var(--red);}
+  .ppIn button{margin:0;font-size:1em;padding:.5em 1.9em;}
+  .ppIn button:disabled{opacity:.5;pointer-events:none;}
+  .ppHint{font-size:.78em;color:var(--dim);margin-top:.5em;}
+  .ppErr{display:none;font-size:.85em;font-weight:600;color:var(--red);margin-top:.5em;}
+  .ppErr.show{display:block;}
+  .ppErr.show~.ppHint{display:none;} /* the error replaces the helper line */
+  .ppLinks{display:none;margin-top:.9em;padding-top:.8em;border-top:1px solid rgba(255,255,255,.25);}
+  .ppLinks.show{display:block;}
+  .ppLinks .ppLbl{margin-bottom:.45em;}
+  .ppDl{display:inline-flex;align-items:center;gap:.4em;margin:.15em .4em .15em 0;padding:.4em 1.1em;border-radius:.7em;
+    font-size:.95em;font-weight:700;text-decoration:none;} /* <a> styled like the buttons: the button rules only cover <button> */
+  .ppDl:hover{background:rgba(255,255,255,.12);}
+  .ppDl svg{width:1em;height:1em;display:block;}
+  .ppBal{font-size:.85em;color:var(--dim);margin-top:.55em;}
+  .ppBal b{color:#fff;font-size:1.2em;}
+  .ppBack{text-align:center;}
+  @media (max-width:640px){
+    .ppRow,.ppFacts{flex-direction:column;gap:.6em;}
+    .ppCard:nth-child(3){text-align:left;}
+    .ppCard:nth-child(2) svg,.ppCard:nth-child(3) svg{margin-left:0;}
+  }
+  @media (max-height:480px){ /* phone landscape: tighter so the payout facts stay in view */
+    .ppTitle{font-size:1.6em;}
+    .ppHead{margin-bottom:.6em;}
+    .ppRow,.ppFacts{margin-bottom:.6em;}
+    .ppCard,.ppFact{padding:.6em .8em .7em;}
+    .ppBuild{padding:.7em .9em;}
+    .ppHint{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -267,6 +339,11 @@
       <div class="tagline">Your past moves come back as <b>shadows</b>.<br>
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
+      <button class="btnPro" id="btnProPlay" title="ProPlay: promote the game and earn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>
+        <span class="ppName">PROPLAY</span>
+        <span class="ppBal"><b id="ppBalance">0.00</b> USDC</span>
+      </button>
       <div class="titleInfo">
         <div id="packGrid"></div>
         <div class="legend">
@@ -318,6 +395,43 @@
       <button class="btnTiny" id="btnExitP">EXIT</button>
     </div>
   </div>
+
+  <!-- ProPlay: the promoter program — three steps, the build form, the payout facts -->
+  <div class="panel" id="proPanel">
+    <div class="card">
+      <div class="ppHead">
+        <div class="ppTitle">PROPLAY</div>
+        <div class="ppTag">Promote Play &amp; Earn</div>
+      </div>
+      <div class="ppRow">
+        <div class="ppCard"><div class="ppNum">01</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+          <b>SHARE</b><span>Hand out your own build of the game</span></div>
+        <div class="ppCard inv"><div class="ppNum">02</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
+          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div>
+        <div class="ppCard"><div class="ppNum">03</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>
+          <b>STREAM</b><span>Earn more from stream the game. Turn your audience into pure income</span></div>
+      </div>
+      <div class="ppBuild">
+        <div class="ppLbl">YOUR EVM WALLET ADDRESS</div>
+        <div class="ppIn">
+          <input id="ppAddr" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x&#8230;" aria-label="EVM wallet address">
+          <button class="btnMain" id="btnProRun">RUN</button>
+        </div>
+        <div class="ppErr" id="ppErr"></div>
+        <div class="ppHint">Payouts arrive in USDC (on Polygon) at this address</div>
+        <div class="ppHint">Token Contract Address: ...</div>
+        <div class="ppLinks" id="ppLinks"></div>
+      </div>
+      <div class="ppFacts">
+        <div class="ppFact inv"><b>MIN PAYOUT &#183; 2 USDC</b><span>Keeps self-referrals from becoming a 50% discount on your own purchases</span></div>
+        <div class="ppFact"><b>AUTO PAYOUTS</b><span>Every UTC day your balance settles to your wallet, automatically</span></div>
+      </div>
+      <div class="ppBack"><button class="btnSub" id="btnProBack">&#8592; BACK</button></div>
+    </div>
+  </div>
  </div>
 </div>
 <script>
@@ -359,6 +473,7 @@ const keys={left:false,right:false,jump:false};
 let jumpPressed=false, recPressed=false, anyKeyStart=false;
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump'};
 addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return; // typing a form field (the ProPlay wallet address) is not game input
   if(e.repeat){const m=KEYMAP[e.code];if(m)keys[m]=true;return;}
   if(e.code==='KeyE')recPressed=true;
   if(e.code==='KeyR'&&G.state==='play')startLevel(G.lv);
@@ -1167,7 +1282,7 @@ function scoreChip(v){ // trophy + latest standing score; red when negative
   return '<span class="chip'+(v<0?' neg':'')+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3"/><path d="M17 6h3a3 3 0 0 1-3 3"/></svg>'+faNum(v)+'</span>';
 }
 function showTitle(){
-  G.state='title';showPanel('titleScreen');buildPacks();
+  G.state='title';showPanel('titleScreen');buildPacks();ppSync();
 }
 function buildPacks(){
   const grid=document.getElementById('packGrid'),done=lsGet('done',{});
@@ -1291,6 +1406,7 @@ function titlePos(t){
 /* ---------- touch button layout: PUBG-style editor for size and position; cached, synced to the server ---------- */
 /* A layout is {<button id>:{x,y,s}}: x,y = the button center as a fraction of the stage, s = its size × the CSS default. */
 let SS_API='', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
+let SS_REFERRER=''; // referral code of a personalized build (the promoter's wallet address, built by the server for ProPlay); '' = the public build
 let layoutRec=null, layoutCur=null; // saved record {ts,b} (b=null: defaults restored at ts); the layout in use (null = CSS defaults)
 let layoutWork=null, layoutFrom='title', layoutSel=null; // editor: the layout being edited, the panel it opened from, the selected button
 let DEF={}; // default geometry per button, measured from the CSS by fit()
@@ -1442,6 +1558,60 @@ function openLevel(i){ // starts level i; a server level (series 2) loads its da
   lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
 }
 
+/* ---------- ProPlay: promote the game and earn; the title button also shows the balance ---------- */
+/* A promoter enters an EVM wallet address and presses RUN: the server registers the address (it is the referral code of
+   that promoter's personalized builds), builds the public web and Android versions with it embedded as SS_REFERRER, and
+   the page lists both downloads. The balance (micro-USDC) comes from the server for the saved wallet (ss_ppaddr). */
+const PP_RE=/^0x[0-9a-fA-F]{40}$/, PP_DL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
+let ppBusy=false; // a build request is in flight
+const ppAddr=()=>lsGet('ppaddr','');
+const ppValid=a=>PP_RE.test(a); // the server also checks the EIP-55 checksum of mixed-case input
+const ppUsd=m=>(Math.floor((Number(m)||0)/1e4)/100).toFixed(2); // micro-USDC as 2 decimals, never rounded up past the real figure
+function ppBal(m){ // one balance everywhere: the title button and the ProPlay page
+  lsSet('ppbal',m);
+  for(const id of ['ppBalance','ppBal2']){const el=document.getElementById(id);if(el)el.textContent=ppUsd(m);}
+}
+function ppSync(){ // the cached figure first, then the server's for the saved wallet
+  const a=ppAddr();document.getElementById('ppBalance').textContent=ppUsd(a?lsGet('ppbal',0):0);
+  if(a)apiFetch('/api/proplay/balance/'+a).then(r=>{if(r&&ppAddr()===a&&typeof r.balance==='number')ppBal(r.balance);});
+}
+function ppErr(s){ // '' clears it
+  const e=document.getElementById('ppErr');e.textContent=s;e.classList.toggle('show',!!s);
+  document.getElementById('ppAddr').classList.toggle('bad',!!s);
+}
+function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand)
+  const box=document.getElementById('ppLinks');
+  if(!ppValid(a)){box.classList.remove('show');box.innerHTML='';return;}
+  const base=apiBase()+'/api/proplay/file/'+a+'/';
+  box.innerHTML='<div class="ppLbl">YOUR BUILDS &#183; DOWNLOAD &amp; SHARE</div>'+
+    '<a class="btnSub ppDl" href="'+base+'web">'+PP_DL+'WEB VERSION</a>'+
+    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_DL+'ANDROID APK</a>'+
+    '<div class="ppBal">BALANCE <b id="ppBal2">'+ppUsd(lsGet('ppbal',0))+'</b> USDC</div>';
+  box.classList.add('show');
+}
+function showPro(){
+  G.state='title';showPanel('proPanel');SFX.btn();
+  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);ppSync();
+}
+function ppRun(){
+  const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
+  if(ppBusy)return;
+  if(!ppValid(a)){ppErr('That is not a valid EVM address \u2014 check it and try again.');return;}
+  if(!apiBase()){ppErr('Check your internet connection');return;}
+  const done=()=>{ppBusy=false;b.disabled=false;b.textContent='RUN';};
+  ppErr('');ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
+  const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:a})};
+  if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
+  fetch(apiBase()+'/api/proplay/run',o) // unlike apiFetch: the server's reason for a refusal is shown
+    .then(r=>r.json().then(d=>{if(r.ok)return d;throw d&&typeof d.detail==='string'?d.detail:'error';}))
+    .then(r=>{
+      if(typeof r.address!=='string'||!ppValid(r.address)){done();ppErr('The server could not build your versions \u2014 try again in a moment.');return;}
+      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);if(typeof r.balance==='number')ppBal(r.balance);
+      done();SFX.win();},
+      e=>{done();ppErr(/invalid/i.test(e)?'That is not a valid EVM address \u2014 check it and try again.':
+        /too many/i.test(e)?'Too many builds in a row \u2014 try again in a minute.':'The server could not build your versions \u2014 try again in a moment.');});
+}
+
 /* ---------- stage fitting ---------- */
 /* The 1280x720 level grid is scaled uniformly to the window (K px per unit) and anchored
    bottom-center, so it always fills the screen: a window wider than 16:9 gets extra floor
@@ -1488,6 +1658,12 @@ document.getElementById('btnLayReset').onclick=()=>layoutReset();
 document.getElementById('btnLayBack').onclick=()=>{SFX.btn();layoutDone();};
 document.getElementById('btnLaySm').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s-.1);
 document.getElementById('btnLayLg').onclick=()=>setBtnSize(layoutSel,layoutWork[layoutSel].s+.1);
+/* ProPlay */
+document.getElementById('btnProPlay').onclick=()=>showPro();
+document.getElementById('btnProBack').onclick=()=>{SFX.btn();showTitle();};
+document.getElementById('btnProRun').onclick=()=>{ac();ppRun();};
+document.getElementById('ppAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ppRun();}});
+document.getElementById('ppAddr').addEventListener('input',()=>ppErr(''));
 
 syncMuteBtns();
 showTitle();
