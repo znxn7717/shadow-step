@@ -203,6 +203,7 @@
     animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;}
   .ppCard.inv,.ppFact.inv{background:#fff;border-color:#fff;color:#000;}
   .ppCard{text-align:center;}
+  /* the six cards appear one after another — same animation, the same 0.07 s apart: 01, 02, 03, the build box, MIN PAYOUT, AUTO PAYOUTS */
   .ppCard:nth-child(2){animation-delay:.07s;}
   .ppCard:nth-child(3){animation-delay:.14s;}
   .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em auto .35em;}
@@ -211,11 +212,12 @@
   .ppCard span,.ppFact span{display:block;font-size:.8em;line-height:1.45;color:var(--dim);margin-top:.2em;}
   .ppCard.inv span,.ppFact.inv span{color:rgba(0,0,0,.6);}
   .ppCard.inv .ppNum{color:rgba(0,0,0,.45);}
-  .ppFact:nth-child(1){animation-delay:.21s;}
-  .ppFact:nth-child(2){animation-delay:.28s;}
+  .ppFact:nth-child(1){animation-delay:.28s;}
+  .ppFact:nth-child(2){animation-delay:.35s;}
   @keyframes ppIn{from{transform:translateY(.6em);opacity:0}100%{transform:none;opacity:1}}
   /* the builder: the one action of the page */
-  .ppBuild{padding:1em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;}
+  .ppBuild{padding:1em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;
+    animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;animation-delay:.21s;}
   .ppLbl{font-size:.72em;font-weight:900;letter-spacing:.18em;color:var(--dim);margin-bottom:.5em;}
   .ppIn{display:flex;flex-wrap:wrap;gap:.6em;}
   .ppIn input{flex:1 1 13em;min-width:0;font-family:inherit;font-size:max(1em,16px);font-weight:600;color:#fff;
@@ -333,7 +335,7 @@
       Outrun them — then team up with them.</div>
       <button class="btnMain" id="btnPlay">PLAY</button>
       <button class="btnPro" id="btnProPlay" title="ProPlay: promote the game and earn">
-        <span class="ppName">PROPLAY ✦</span>
+        <span class="ppName">✦ PROPLAY</span>
       </button>
       <div class="titleInfo">
         <div id="packGrid"></div>
@@ -396,15 +398,15 @@
       </div>
       <div class="ppRow">
         <div class="ppCard"><div class="ppNum">01</div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-          <b>PROMOTE</b><span>Hand out your own build of the game</span></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M12 15.5V12M12 12H8.5C7.1 12 6 10.9 6 9.5V8.5M12 12h3.5c1.4 0 2.5-1.1 2.5-2.5V8.5"/></svg>
+          <b>FORK</b><span>Hand out your own build of the game (RUN)</span></div>
         <div class="ppCard inv"><div class="ppNum">02</div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
-          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div>
-        <div class="ppCard"><div class="ppNum">03</div>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>
           <b>STREAM</b><span>Earn more from stream the game. Turn your audience into pure income</span></div>
-      </div>
+        <div class="ppCard"><div class="ppNum">03</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M15 9.2c0-1.2-1.3-2.2-3-2.2s-3 1-3 2.2 1.3 2.2 3 2.2 3 1 3 2.2-1.3 2.2-3 2.2-3-1-3-2.2"/></svg>
+          <b>EARN</b><span>Anyone who buys inside your build 50% goes to you</span></div> 
+        </div>
       <div class="ppBuild">
         <div class="ppLbl">YOUR EVM WALLET ADDRESS</div>
         <div class="ppIn">
