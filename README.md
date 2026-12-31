@@ -87,6 +87,10 @@ PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 scripts/run_web_tests.sh
 ```
 
+`SS_API` / `SS_API_KEY` are baked into every build at build time, so the
+committed `dist/` builds must be rebuilt after they change —
+`scripts/build_apk.sh` refreshes the web build and the APK together.
+
 The Android path is deliberately toolchain-minimal: ECJ compiles the single
 `MainActivity.java`, `d8` dexes it, `aapt2` packages, `apksigner` signs
 (v1+v2+v3). No SDK manager, no Gradle. The signing keystore IS committed

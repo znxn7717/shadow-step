@@ -1399,7 +1399,7 @@ function titlePos(t){
 /* ---------- touch button layout: PUBG-style editor for size and position; cached, synced to the server ---------- */
 /* A layout is {<button id>:{x,y,s}}: x,y = the button center as a fraction of the stage, s = its size × the CSS default. */
 // SS_API / SS_API_KEY (server base URL of the sync and its optional X-API-Key) come from server/env.example (server/.env wins) through scripts/build.sh — never written here
-let SS_API='', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
+let SS_API='https://ss.ftb.cc.cd', SS_API_KEY=''; // server base URL for the sync ('' = the page's own origin; file:// copies need one) and its optional X-API-Key
 let SS_REFERRER=''; // referral code of a personalized build (the promoter's wallet address, built by the server for ProPlay); '' = the public build
 let layoutRec=null, layoutCur=null; // saved record {ts,b} (b=null: defaults restored at ts); the layout in use (null = CSS defaults)
 let layoutWork=null, layoutFrom='title', layoutSel=null; // editor: the layout being edited, the panel it opened from, the selected button

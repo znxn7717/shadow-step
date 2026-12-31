@@ -1,5 +1,6 @@
 # server/services.py
 from eth_utils import is_checksum_address, is_hex_address, keccak, to_checksum_address
+from fastapi import HTTPException
 from pathlib import Path
 import hashlib
 import secrets
