@@ -18,3 +18,6 @@ Thumbs.db
 # the ONE shared signing key is versioned on purpose: every build must sign
 # identically so any new APK installs over any previous one (see README) —
 # do NOT delete or regenerate android/keystore/shadowstep.keystore
+
+# env
+.env
