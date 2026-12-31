@@ -241,7 +241,13 @@ default positions and sizes.
 committed root `env.example`); `create_all_tables()` adds any missing table at
 start-up, so deploying the sync needs no migration. The root
 `docker-compose.yml` builds `server/` and hands both env files to the container as
-environment variables. The game uses eight client endpoints, each behind the
+environment variables. In the container `/app` is the image's copy of `server/`
+(replaced by every rebuild), so the compose file bind-mounts the database file
+(`./server/shadowstep.sqlite`) and the promoter build folders (`./server/builds`)
+there: records and builds land in the repo's own files on the host and survive a
+rebuild. After a `git pull` or checkout that rewrote the database file, run
+`docker compose up -d --build --force-recreate` so the container reads the new
+file. The game uses eight client endpoints, each behind the
 optional `X-API-Key` (`API_KEY` in `.env`):
 
 | Endpoint | Purpose |
@@ -251,9 +257,9 @@ optional `X-API-Key` (`API_KEY` in `.env`):
 | `DELETE /api/layout/{device_id}` | back to the defaults |
 | `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table, AES-256-GCM encrypted under the key of `GET /api/levels/key` — `{id, iv, ct}`, never plain text; 404 for a level the database does not hold |
 | `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with |
-| `POST /api/proplay/run` with `{address}` | register the promoter's EVM wallet (EIP-55: mixed-case input must carry its checksum) and answer `{address, balance}`; one build a minute per address (422 `invalid EVM address`, 429 `too many builds`) |
-| `GET /api/proplay/file/{address}/web` | that promoter's web build: the public `dist/shadow-step.html` with the address embedded as `SS_REFERRER`, built in memory on request |
-| `GET /api/proplay/file/{address}/apk` | the public `dist/shadow-step.apk` as is — a personalized APK would have to be re-signed, which the server image has no toolchain for |
+| `POST /api/proplay/run` with `{address}` | register the promoter's EVM wallet (EIP-55: mixed-case input must carry its checksum), write its build folder `builds/<address>/` and answer `{address, balance}`; one build a minute per address (422 `invalid EVM address`, 429 `too many builds`) |
+| `GET /api/proplay/file/{address}/web` | that promoter's web build, from `builds/<address>/shadow-step.html`: the public `dist/shadow-step.html` with the address embedded as `SS_REFERRER` (a folder that is missing, or older than `dist/`, is rebuilt on demand) |
+| `GET /api/proplay/file/{address}/apk` | the public `dist/shadow-step.apk` as is, from `builds/<address>/` — a personalized APK would have to be re-signed, which the server image has no toolchain for |
 
 The `levels` table (`id` = level number, `data` = the level's fields as JSON
 without `name`, `updated_at`) is filled by hand — the series 2 levels 11–20 are
@@ -267,9 +273,12 @@ fail to decrypt and are fetched again.
 `promoters` table of the same database: `address` (EIP-55 form — the referral
 code of that promoter's builds), `balance` (micro-USDC), `built_at` (server
 time of the last RUN), `updated_at`. A promoter presses RUN with an EVM wallet
-address, `POST /api/proplay/run` registers it, and the page links the
-downloads. Both builds come from `dist/`, which `docker-compose.yml` mounts
-into the server read-only; the server creates no files of its own.
+address, `POST /api/proplay/run` registers it and writes the promoter's folder
+`server/builds/<address>/` — `shadow-step.html` with the address as
+`SS_REFERRER` and the public `shadow-step.apk` — and the page links the
+downloads, which the two `file` endpoints serve from that folder. Both builds
+come from `dist/`, which `docker-compose.yml` mounts into the server read-only;
+the build folders are gitignored run-time files.
 
 Series 2 data is **encrypted all the way into the game**: the server answers
 `GET /api/level/<n>` with AES-256-GCM ciphertext (`{iv, ct}`) under the key of
@@ -391,7 +400,8 @@ scripts/
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
 server/               FastAPI API + database: touch-button layout sync, series 2 level data, ProPlay promoters (see "Server")
-docker-compose.yml    Compose file for the server: builds server/ and hands env.example/.env to the container as environment variables
+  builds/             gitignored run-time folders, one per promoter address (<address>/shadow-step.html + .apk), bind-mounted into the container and kept out of the image by server/.dockerignore
+docker-compose.yml    Compose file for the server: builds server/, hands env.example/.env to the container as environment variables, bind-mounts the database file and server/builds into it
 env.example           committed env values (DB_PASSWORD, SS_API, SS_API_KEY); an untracked .env beside it overrides them
 dist/                 final artifacts (single-file HTML and APK; the gitignored private editions are built here too)
 ```

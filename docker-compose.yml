@@ -11,8 +11,13 @@ services:
         required: false
     volumes:
       - ./dist:/app/public:ro
+      - ./server/shadowstep.sqlite:/app/shadowstep.sqlite
+      - ./server/builds:/app/builds
     restart: unless-stopped
     develop:
       watch:
         - action: rebuild
           path: ./server
+          ignore:
+            - shadowstep.sqlite
+            - builds

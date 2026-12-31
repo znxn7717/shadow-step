@@ -1,7 +1,7 @@
 # server/main.py
+from services import LEVEL_CACHE_KEY, pp_addr, pp_build, pp_serve
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import Depends, FastAPI, HTTPException, Response
-from services import LEVEL_CACHE_KEY, pp_addr, pp_file
 from fastapi.middleware.cors import CORSMiddleware
 from models import Layout, Level, Promoter
 from contextlib import asynccontextmanager
@@ -90,10 +90,10 @@ def get_levels_key():
 
 @app.post('/api/proplay/run')
 def proplay_run(body: PromoterIn, db: Session = Depends(get_db)):
-    """Register the promoter's wallet — the referral code of its builds — and answer {address, balance};
-    one build a minute per address (429 'too many builds')."""
+    """Register the promoter's wallet — the referral code of its builds — write its folder builds/<address>/ and answer
+    {address, balance}; one build a minute per address (429 'too many builds')."""
     a = pp_addr(body.address)
-    for f in ('shadow-step.html', 'shadow-step.apk'): pp_file(f)
+    pp_build(a)
     row = db.query(Promoter).filter(Promoter.address == a).first()
     if row and row.built_at > int(time.time()) - 60:
         raise HTTPException(status_code=429, detail='too many builds in a row, try again in a minute')
@@ -106,17 +106,14 @@ def proplay_run(body: PromoterIn, db: Session = Depends(get_db)):
 
 @app.get('/api/proplay/file/{address}/web')
 def proplay_web(address: str):
-    """The promoter's web build: the public one with the address as SS_REFERRER, built in memory on request."""
+    """The promoter's web build builds/<address>/shadow-step.html: the public one with the address as SS_REFERRER."""
     a = pp_addr(address)
-    html = pp_file('shadow-step.html').decode()
-    if "let SS_REFERRER='';" not in html:
-        raise HTTPException(status_code=503, detail='builds unavailable')
-    return Response(html.replace("let SS_REFERRER='';", f"let SS_REFERRER='{a}';"), media_type='text/html',
+    return Response(pp_serve(a, 'shadow-step.html'), media_type='text/html',
                     headers={'Content-Disposition': 'attachment; filename="shadow-step.html"'})
 
 @app.get('/api/proplay/file/{address}/apk')
 def proplay_apk(address: str):
-    """The public APK as is — a personalized one needs re-signing (apksigner + keystore), which the server image has no toolchain for."""
-    pp_addr(address)
-    return Response(pp_file('shadow-step.apk'), media_type='application/vnd.android.package-archive',
+    """The public APK as is, from builds/<address>/ — a personalized one needs re-signing (apksigner + keystore), which the server image has no toolchain for."""
+    a = pp_addr(address)
+    return Response(pp_serve(a, 'shadow-step.apk'), media_type='application/vnd.android.package-archive',
                     headers={'Content-Disposition': 'attachment; filename="shadow-step.apk"'})

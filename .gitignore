@@ -10,6 +10,8 @@ scripts/_check.js
 # the private editions (PRIVATE=1 scripts/build.sh / build_apk.sh) embed the series 2
 # level data: they are delivered as files and never committed
 dist/shadow-step-private.*
+# the promoter builds the server writes at run time (server/builds/<address>/), mounted into the container
+server/builds/
 
 # OS cruft
 .DS_Store
