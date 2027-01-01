@@ -287,9 +287,9 @@ function buildGrid(si){
   grid.innerHTML='';
   const {a,b}=seriesRange(si||0);
   for(let i=a;i<b;i++){
-    const d=document.createElement('div'),lock=!lvLoaded(i); // a locked stage (series 2 in the public build): the lock above its number
+    const d=document.createElement('div'),lock=!lvLoaded(i); // a locked stage (series 2 in the public build): the lock between its number and its name
     d.className='lvCard'+(done[i]?' done':'')+(lock?' locked':'');
-    d.innerHTML=(lock?'<div class="lock">'+LOCK+'</div>':'')+'<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
+    d.innerHTML='<div class="n">'+faNum(i+1)+'</div>'+(lock?'<div class="lock">'+LOCK+'</div>':'')+'<div class="t">'+LEVELS[i].name+'</div>'+
       '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
     d.onclick=()=>{ac();openLevel(i)};
     grid.appendChild(d);
@@ -589,25 +589,26 @@ function ppRun(){
 }
 
 /* ---------- payment page: a locked stage opens it ---------- */
-/* Every series 2 stage of the public build is locked: its card carries a lock and a click opens this page — the price,
-   the recipient wallet and the USDC token contract (each copyable) and the QR of the wallet, plus the payment status.
-   The server-side payment check is not built yet: the page shows the payment, it verifies none (lvStart() is the path
-   an unlocked stage takes). */
-const PAY={to:'0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1',token:'0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'}; // the recipient wallet, the USDC token contract on Polygon
+/* Every series 2 stage of the public build is locked: its card carries a lock and a click opens this page — one payment
+   unlocks the whole series of that stage. The page shows the QR and the recipient wallet of the payment (copyable), the
+   payment status and the rules. The server-side payment check is not built yet: the page verifies nothing (lvStart() is
+   the path an unlocked stage takes). */
+const PAY={to:'0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1'}; // the recipient wallet
+const PAY_ICONS='<svg class="iCopy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="iCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'; // the copy icon and the tick that replaces it
 let payLv=0; // the locked stage the page was opened for
-function payLines(){ // the two addresses: label, address, and the copy button beside them
-  document.getElementById('payLines').innerHTML=[['SEND TO',PAY.to],['TOKEN CONTRACT',PAY.token]].map(l=>
-    '<div class="payLine"><div class="ppLbl">'+l[0]+'</div><span>'+l[1]+'</span><button class="btnTiny" data-copy="'+l[1]+'">COPY</button></div>').join('');
+function payLines(){ // the recipient wallet: the label with the copy icon at its right end, the address under it
+  document.getElementById('payLines').innerHTML='<div class="payLine"><div class="ppLbl">SEND TO</div><code>'+PAY.to+'</code><button class="payCopy" data-copy="'+PAY.to+'" aria-label="Copy the payment address">'+PAY_ICONS+'<em>COPIED</em></button></div>';
 }
 function copyText(t){ // the clipboard API where the page may use it, the selection fallback elsewhere (a WebView)
   const sel=()=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:-100px;opacity:0';
     document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok;};
   return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>sel()):Promise.resolve(sel());
 }
-function showPay(i){
+function showPay(i){ // one payment unlocks the whole series of the locked stage: any of its stages opens the same page
+  const si=Math.floor(i/SERIES),{a,b}=seriesRange(si);
   payLv=i;G.state='title';SFX.btn();
-  document.getElementById('payTitle').textContent='UNLOCK LEVEL '+faNum(i+1);
-  document.getElementById('payTag').textContent=LEVELS[i].name+' \u00b7 '+seriesName(Math.floor(i/SERIES));
+  document.getElementById('payTitle').textContent='UNLOCK LEVELS '+faNum(a+1)+'-'+faNum(b);
+  document.getElementById('payTag').textContent=seriesName(si);
   showPanel('payPanel');
 }
 
@@ -666,9 +667,9 @@ document.getElementById('ppAddr').addEventListener('input',()=>ppErr(''));
 /* payment page */
 payLines();
 document.getElementById('btnPayBack').onclick=()=>{SFX.btn();showLevels(Math.floor(payLv/SERIES));}; // back to the stage list the click came from
-document.getElementById('payLines').addEventListener('click',e=>{ // a copy button reads COPIED for a moment
+document.getElementById('payLines').addEventListener('click',e=>{ // the copy icon turns into the tick + COPIED for a moment
   const b=e.target.closest('[data-copy]');if(!b)return;
-  copyText(b.dataset.copy).then(ok=>{if(!ok)return;clearTimeout(b._t);b.textContent='COPIED';b._t=setTimeout(()=>{b.textContent='COPY'},1400);});
+  copyText(b.dataset.copy).then(ok=>{if(!ok)return;b.classList.add('done');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('done'),2000);});
 });
 
 syncMuteBtns();

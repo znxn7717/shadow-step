@@ -304,10 +304,11 @@
     return ok&&G.state==='title'&&document.getElementById('titleScreen').classList.contains('show')&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5;});
   if(!wasTouch){touchUI.classList.remove('on');fit();} lsSet('tlayout',null);layoutCur=null;applyLayout();
 
-  // --- series 2 stages are locked in the public build: their cards carry a lock and a click opens the payment page (the
-  //     price, the two copyable addresses and the QR of the wallet, the payment status) and requests nothing. The data path of
-  //     an unlocked stage (lvStart) stays: the level arrives AES-GCM encrypted and is cached exactly as received, under a key
-  //     the server hands out at run time and never stores ---
+  // --- series 2 stages are locked in the public build: their cards carry a lock and a click opens the payment page (one
+  //     payment for the whole series: the QR and the recipient wallet of the payment — copyable — and the price in one light
+  //     card, the payment status, the three rules) and requests nothing. The data path of an unlocked stage (lvStart) stays:
+  //     the level arrives AES-GCM encrypted and is cached exactly as received, under a key the server hands out at run time
+  //     and never stores ---
   const AT=async(name,fn)=>{try{R.push(((await fn())?'PASS':'FAIL')+' '+name)}catch(e){R.push('ERR '+name+': '+e.message)}}; // a test that awaits native crypto
   const until=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(r=>setTimeout(r,5));return f();};
   const S2D={hint:'server-only hint',maxEcho:2,echoEvery:4,freeRec:false,lethalEcho:true,needGems:0,par:45,spawn:[70,641],exit:[1210,610],p:[[0,660,1280,60]]};
@@ -326,30 +327,38 @@
   const ADDR='0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1',TOKEN='0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'; // the recipient wallet, the USDC token contract on Polygon
   T('locked-stage-cards-carry-a-lock',()=>{stub();showLevels(1); // only the stub is locked here: the other stages carry the database data of this suite
     const locks=[...document.querySelectorAll('#stageGrid .lvCard')].map(c=>!!c.querySelector('.lock svg')&&c.classList.contains('locked'));
+    const c=document.querySelector('#stageGrid .lvCard'),between=c.querySelector('.n').nextElementSibling.classList.contains('lock')&&c.querySelector('.t').previousElementSibling.classList.contains('lock'); // between the number and the name
     showLevels(0);const free=[...document.querySelectorAll('#stageGrid .lvCard')].some(c=>c.querySelector('.lock'));showTitle();
-    return locks[0]&&locks.slice(1).every(l=>!l)&&!free;});
-  T('payment-page-shows-price-network-addresses-rules',()=>{stub();showPay(10);const p=document.getElementById('payPanel'),txt=p.textContent,
-    btn=[...p.querySelectorAll('#payLines [data-copy]')];
-    const ok=payShown()&&G.state==='title'&&document.getElementById('payTitle').textContent==='UNLOCK LEVEL 11'&&
-      document.getElementById('payTag').textContent==='Pendulum Pass \u00b7 Deeper Shadows'&&
-      p.querySelector('.payAmount').textContent==='2 USDC'&&p.querySelector('.payNet').textContent==='ON POLYGON'&&
-      btn.length===2&&btn[0].dataset.copy===ADDR&&btn[1].dataset.copy===TOKEN&&
-      btn[0].previousElementSibling.textContent===ADDR&&btn[1].previousElementSibling.textContent===TOKEN&&
-      /confirmed in 5 blocks/i.test(txt)&&/open the game online and the lock opens/i.test(txt)&&
+    return locks[0]&&locks.slice(1).every(l=>!l)&&!free&&between;});
+  T('payment-page-shows-series-price-network-addresses-rules',()=>{stub();showPay(10);const p=document.getElementById('payPanel'),txt=p.textContent,
+    btn=[...p.querySelectorAll('#payLines [data-copy]')],facts=[...p.querySelectorAll('.ppFact b')].map(b=>b.textContent),light=p.querySelector('.payCard');
+    const ok=payShown()&&G.state==='title'&&document.getElementById('payTitle').textContent==='UNLOCK LEVELS 11-20'&&
+      document.getElementById('payTag').textContent==='Deeper Shadows'&&
+      light.classList.contains('inv')&&light.contains(p.querySelector('#payQr'))&&btn.length===1&&light.contains(btn[0])&& // one light card: the QR, the price and the wallet
+      p.querySelector('.payAmount').textContent==='2 USDC (POLYGON)'&&(txt.match(/2 USDC/g)||[]).length===1&&!/SCAN TO PAY|ON POLYGON/.test(txt)&&
+      btn[0].dataset.copy===ADDR&&p.querySelector('.payLine code').textContent===ADDR&&
+      facts.join()==='CONFIRMATION,ALREADY PAID?,TOKEN CONTRACT'&&/confirmed in 5 blocks/i.test(txt)&&/lock of the series opens/i.test(txt)&&
+      /open the game online and the lock opens/i.test(txt)&&p.querySelector('.payToken').textContent===TOKEN&&/Polygon network only/i.test(txt)&&
+      !p.querySelector('.ppFact [data-copy]')&& // the token contract is an explanation only: nothing to copy
       p.querySelector('.payState').textContent.trim()==='WAITING FOR PAYMENT'&&
-      p.querySelector('#payQr').src.startsWith('data:image/png;base64,');showTitle();return ok;});
+      p.querySelector('#payQr').src.startsWith('data:image/png;base64,');
+    showPay(19);const any=document.getElementById('payTitle').textContent==='UNLOCK LEVELS 11-20'&&document.getElementById('payTag').textContent==='Deeper Shadows'; // any stage of the series: the same page
+    showTitle();return ok&&any;});
   await AT('payment-qr-is-an-image',async()=>{const q=document.getElementById('payQr');return q.naturalWidth>0&&q.naturalWidth===q.naturalHeight;});
-  await AT('payment-copy-buttons-copy-both-addresses',async()=>{stub();showPay(10);let got=''; // a clipboard API as a page served over https has one
+  await AT('payment-copy-icon-copies-the-wallet-and-reads-copied',async()=>{stub();showPay(10);let got=''; // a clipboard API as a page served over https has one
     Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{got=t;return Promise.resolve()}},configurable:true});
-    try{const b=[...document.querySelectorAll('#payLines [data-copy]')];b[0].dispatchEvent(new Event('click',{bubbles:true}));
-      const a=await until(()=>b[0].textContent==='COPIED')&&got===ADDR;
-      b[1].dispatchEvent(new Event('click',{bubbles:true}));const t=await until(()=>b[1].textContent==='COPIED')&&got===TOKEN;return a&&t;}
+    const b=document.querySelector('#payLines [data-copy]'),shown=()=>b.classList.contains('done')&&getComputedStyle(b.querySelector('.iCheck')).display==='block'&&
+      getComputedStyle(b.querySelector('.iCopy')).display==='none'&&getComputedStyle(b.querySelector('em')).display!=='none'&&b.querySelector('em').textContent==='COPIED';
+    try{const idle=!shown()&&getComputedStyle(b.querySelector('.iCopy')).display==='block'; // the copy icon
+      b.dispatchEvent(new Event('click',{bubbles:true}));
+      const done=await until(shown)&&got===ADDR; // the tick + COPIED
+      await new Promise(r=>setTimeout(r,2300));return idle&&done&&!shown();} // back to the copy icon after a moment
     finally{delete navigator.clipboard;showTitle();}});
   await AT('payment-copy-falls-back-to-selection',async()=>{stub();showPay(10);let got=''; // no clipboard API (a WebView): a hidden field + execCommand
     Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});
     document.execCommand=c=>{const ta=document.querySelector('textarea');got=ta&&ta.value;return c==='copy'&&!!got;};
     try{const b=document.querySelector('#payLines [data-copy]');b.dispatchEvent(new Event('click',{bubbles:true}));
-      const ok=await until(()=>b.textContent==='COPIED')&&got===ADDR&&!document.querySelector('textarea');return ok;}
+      const ok=await until(()=>b.classList.contains('done'))&&got===ADDR&&!document.querySelector('textarea');return ok;}
     finally{delete navigator.clipboard;delete document.execCommand;showTitle();}});
   T('payment-back-returns-to-the-stage-list',()=>{stub();showPay(12);document.getElementById('btnPayBack').dispatchEvent(new Event('click'));
     const ok=!payShown()&&document.getElementById('levelsPanel').classList.contains('show')&&

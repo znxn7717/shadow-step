@@ -111,7 +111,7 @@
   .lvCard .b svg{flex:none;}
   .lvCard.done{border-color:#fff;}
   .lvCard.done .n{color:#fff;border-color:#fff;}
-  /* a locked stage (series 2 in the public build): the lock sits above its number; a click opens the payment page */
+  /* a locked stage (series 2 in the public build): the lock sits between its number and its name; a click opens the payment page */
   .lvCard .lock{width:1.1em;height:1.1em;margin:0 auto .3em;color:var(--dim);}
   .lvCard .lock svg{display:block;width:100%;height:100%;}
   .lvCard.locked .n{color:var(--dim);border-color:rgba(255,255,255,.35);}
@@ -218,6 +218,7 @@
   .ppCard.inv .ppNum{color:rgba(0,0,0,.45);}
   .ppFact:nth-child(1){animation-delay:.28s;}
   .ppFact:nth-child(2){animation-delay:.35s;}
+  .ppFact:nth-child(3){animation-delay:.42s;}
   @keyframes ppIn{from{transform:translateY(.6em);opacity:0}100%{transform:none;opacity:1}}
   /* the builder: the one action of the page */
   .ppBuild{padding:1em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;
@@ -246,31 +247,39 @@
   .ppBal b{color:#fff;font-size:1.2em;}
   .ppBack{text-align:center;}
 
-  /* ---------- payment page: a locked series 2 stage opens it — the QR tile and the payment card, the status box, the two rules ---------- */
-  .payRow{display:flex;gap:.7em;margin-bottom:.9em;}
-  .payRow .ppCard{flex:1 1 0;min-width:0;}
-  .payRow .qr{flex:0 0 12.5em;} /* a fixed QR tile: the payment card keeps the rest, wide enough for one-line addresses */
-  #payQr{display:block;width:min(100%,11em);height:auto;margin:.5em auto .6em;} /* the one embedded bitmap: a data URI, 872 px square */
-  .payAmount{font-size:2.1em;font-weight:900;letter-spacing:.04em;margin-top:.5em;}
-  .payNet{font-size:.68em;font-weight:900;letter-spacing:.22em;color:var(--dim);margin:.1em 0 .8em;}
-  .payLine{display:grid;grid-template-columns:1fr auto;grid-template-areas:"lbl btn" "addr btn";align-items:center;column-gap:.6em;text-align:left;margin-top:.75em;} /* label over the address, the copy button beside both */
-  .payLine .ppLbl{grid-area:lbl;align-self:end;margin-bottom:.25em;}
-  .payLine span{grid-area:addr;font-size:.9em;font-weight:600;word-break:break-all;user-select:all;-webkit-user-select:all;} /* a tap selects the whole address */
-  .payLine button{grid-area:btn;margin:0;font-size:.8em;padding:.35em .95em;white-space:nowrap;}
-  .payStatus{padding:.9em 1.1em;margin-bottom:.9em;border:1px solid #fff;border-radius:.9em;
+  /* ---------- payment page: a locked series 2 stage opens it — one light card (the QR of the wallet, the price, the recipient wallet), the status box, the three rules ---------- */
+  .payTop{display:flex;flex-direction:column;gap:.9em;margin-bottom:.9em;} /* the payment card, the status box under it (phone landscape: beside it) */
+  .payCard{display:flex;align-items:center;gap:1.3em;padding:1em 1.2em 1em 1em;} /* the QR beside the price and the address it stands for */
+  #payQr{display:block;flex:none;width:11em;height:auto;} /* the one embedded bitmap: a data URI, 872 px square */
+  .payBody{flex:1 1 0;min-width:0;text-align:left;}
+  .payAmount{font-size:2.1em;font-weight:900;letter-spacing:.04em;white-space:nowrap;}
+  .payAmount small{font-size:.65em;letter-spacing:.06em;color:rgba(0,0,0,.6);} /* the network in parentheses right beside USDC */
+  .payLine{display:grid;grid-template-columns:1fr auto;grid-template-areas:"lbl btn" "addr addr";align-items:center;column-gap:.6em;text-align:left;margin-top:.7em;} /* label with the copy icon at its right end, the address under both — the address never reflows */
+  .payLine .ppLbl{grid-area:lbl;align-self:center;margin-bottom:0;color:rgba(0,0,0,.5);}
+  .payLine code{grid-area:addr;font-family:inherit;font-size:.95em;font-weight:600;color:#000;word-break:break-all;user-select:all;-webkit-user-select:all;margin-top:.25em;} /* a tap selects the whole address */
+  .payCopy{grid-area:btn;justify-self:end;display:inline-flex;align-items:center;gap:.4em;margin:0;padding:.15em .3em .15em .45em;font-size:.9em;font-weight:700;color:#000;background:transparent;white-space:nowrap;} /* the copy icon: a click swaps it for the tick + COPIED for a moment */
+  .payCopy svg{display:block;width:1.3em;height:1.3em;margin:0;}
+  .payCopy em{display:none;font-style:normal;}
+  .payCopy .iCheck{display:none;}
+  .payCopy.done .iCopy{display:none;}
+  .payCopy.done .iCheck{display:block;}
+  .payCopy.done em{display:inline;}
+  #payPanel .payToken{word-break:break-all;font-weight:600;color:#000;} /* the token contract of its rule card: plain text, nothing to copy */
+  .payStatus{padding:.9em 1.1em;border:1px solid #fff;border-radius:.9em;
     animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;animation-delay:.21s;}
   .payState{font-size:1.15em;font-weight:900;letter-spacing:.08em;} /* the dot stays on the first line of a wrapped state */
   .payDot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:#fff;vertical-align:middle;margin-right:.55em;
     animation:payPulse 1.6s ease-in-out infinite;}
   @keyframes payPulse{0%,100%{opacity:1}50%{opacity:.2}}
-  @media (max-width:640px) and (min-height:481px){ /* phone portrait: one column — the QR tile lies on its side, the title stays on one line */
-    .payRow,.payInfo .ppFacts{flex-direction:column;gap:.6em;}
-    #payPanel .ppTitle{font-size:1.5em;letter-spacing:.12em;}
-    .payRow .qr{display:flex;align-items:center;gap:1em;text-align:left;}
-    .payRow .qr #payQr{width:9em;margin:.2em 0 .2em .3em;}
+  @media (max-width:640px) and (min-height:481px){ /* phone portrait: one column — the QR above the price and the address, the title stays on one line */
+    .payCard{flex-direction:column;gap:.7em;padding:.9em .9em 1em;}
+    #payQr{width:9em;}
+    .payBody{flex:none;width:100%;}
+    .payAmount{text-align:center;}
+    #payPanel .ppTitle{font-size:1.3em;letter-spacing:.08em;}
   }
   @media (max-height:680px) and (min-width:641px){ /* a short window: a smaller code so BACK stays in view */
-    #payQr{width:min(100%,9.5em);}
+    #payQr{width:9.5em;}
   }
   @media (max-width:640px){
     .ppRow,.ppFacts{flex-direction:column;gap:.6em;}
@@ -282,20 +291,18 @@
     .ppCard,.ppFact{padding:.6em .8em .7em;}
     .ppBuild{padding:.7em .9em;}
     .ppHint{display:none;}
-    /* the payment page, compact: the status box and the two rules share one row */
+    /* the payment page, compact: the status box beside the payment card, the three rules below them */
     #payPanel .card{padding:.8em 1.3em;}
     #payPanel .ppHead{margin-bottom:.45em;}
     #payPanel .payState{font-size:1.05em;}
-    .payRow{margin-bottom:.6em;}
-    .payRow .qr{flex:0 0 9.5em;}
-    #payQr{width:min(100%,7em);margin:.2em auto .3em;}
-    .payAmount{font-size:1.5em;margin-top:.2em;}
-    .payNet{margin-bottom:.4em;}
+    .payTop{flex-direction:row;gap:.7em;margin-bottom:.6em;}
+    .payCard{flex:1 1 0;min-width:0;padding:.7em .9em .7em .7em;gap:1em;}
+    #payQr{width:7em;}
+    .payAmount{font-size:1.5em;}
     .payLine{margin-top:.45em;}
-    .payStatus{padding:.6em .9em;}
-    .payInfo{display:flex;gap:.7em;}
-    .payInfo .payStatus{flex:0 0 12em;margin-bottom:.6em;display:flex;flex-direction:column;justify-content:center;} /* the two rules keep the width: two lines each */
-    .payInfo .ppFacts{flex:1 1 0;flex-direction:row;gap:.7em;margin-bottom:.6em;}
+    .payCopy svg{width:1.15em;height:1.15em;}
+    .payStatus{flex:0 0 11em;padding:.6em .9em;display:flex;flex-direction:column;justify-content:center;} /* the rules keep the full width below */
+    #payPanel .ppFacts{flex-direction:row;gap:.7em;margin-bottom:.6em;} /* the three rules share one row under them */
   }
 </style>
 </head>
@@ -471,32 +478,30 @@
     </div>
   </div>
 
-  <!-- Payment page: a locked series 2 stage opens it — the QR tile, the payment card with its two copyable addresses, the status box, the two rules -->
+  <!-- Payment page: a locked series 2 stage opens it — the QR, the price and the recipient wallet in one light card, the status box, the three rules -->
   <div class="panel" id="payPanel">
     <div class="card">
       <div class="ppHead">
-        <div class="ppTitle" id="payTitle">UNLOCK LEVEL</div>
+        <div class="ppTitle" id="payTitle">UNLOCK LEVELS</div>
         <div class="ppTag" id="payTag"></div>
       </div>
-      <div class="payRow">
-        <div class="ppCard inv qr">
+      <div class="payTop"> <!-- the payment card, then the status box under it (phone landscape: beside it) -->
+        <div class="ppCard inv payCard"> <!-- the QR of the wallet beside the price and the address it stands for -->
           <img id="payQr" alt="QR code of the payment address" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA2gAAANoAQMAAACP2Ft+AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAGUExURQAAAP///6XZn90AAAAJcEhZcwAADsMAAA7DAcdvqGQAAAOASURBVHja7dxLctswDABQebzI0kfIUXy0+Gg5So6gZReesBNZFAF9EjvTdtrqYSXTIp+WGABSV/5k0Gg0Go1Go9FoNBqNRqPRaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQajUaj0XaoXbtltNVDKT+Gi5ePe8PlLS7LvWcajUaj0Wg02pp2SguvTavEczv3ebyrrh7T3p5Go9FoNBqNtq29joedRi3H28dfIdl7r/Cg9ePeI41Go9FoNBrtIS1X1Z5ncEej0Wg0Go1G+2UZ3uVDC5e1lHZIVTUajUaj0Wg02vc6mWXYOdTPnoa0ro6MvbXVMmohaDQajUaj0Whb2iLqM2yldYf5TFkIGo1Go9FoNNpSW4+VZzikG3J/cztoNBqNRqPRaCV1MnNXsrRcrsbTuCdP7Jc0cXam0Wg0Go1Go33WyZxu72KDsmq3DC83NUMMSz2NRqPRaDTav6KVmmjVX+m9xa5Nbk3pV/hqV9jTzUa7aDQajUaj0Wgtru1lxVyo6lsuN0QYnA9xTA/b311Vo9FoNBqNRtuVdouc1tXVrY/PhwLbdf6piUKj0Wg0Go1G+6Kq1o+dzBrh3PDZiOkyEHXHmUaj0Wg0Go22VlXrmlZasjcc8l7/3SqwHVMprafRaDQajUajbWi1k7lYDVW14TKkdfUVxtD9vN5RVaPRaDQajUbbp5aJW2zsXJvYzw975/QYjUaj0Wg02g619bJYP/Ysu/HctYn9l6jdmeHRaDQajUaj7VCb7hm2n9L0fS2llXFMf2Vivx37wJcpaDQajUaj0fam3WIgpkmwqs3TutrJXLwlSaPRaDQajUb7SuvT+FetkM3jUG+/LP87j9ojnUwajUaj0Wi0fWkrcZ0T8xcmw1fv1xuhNBqNRqPRaLTluTFqsjdvX9aJ/Wmm7BIrcXf2TWk0Go1Go9H+Fu2UFlKd65BeVixtiOv7OReNRqPRaDTabrUwOF+/+zBEeG9xipDs1Xgww6PRaDQajUajxapaN5+hD8/QjTP0VevmuSKNRqPRaDQa7SutSz3LIWopLb/NWLcfv11Vo9FoNBqNRtuHFiJV1cq8fjYfJPvsJBqNRqPRaDRau2cRKxneysR+N1bVciWORqPRaDQajbbUfnPQaDQajUaj0Wg0Go1Go9FoNBqNRqPRaDQajUaj0Wg0Go1Go9FoNBqNRqPR/n+tlJ+pBlO308NunAAAAABJRU5ErkJggg==">
-          <div class="qrCap"><b>SCAN TO PAY</b><span>2 USDC on Polygon</span></div></div>
-        <div class="ppCard">
-          <div class="payAmount">2 USDC</div>
-          <div class="payNet">ON POLYGON</div>
-          <div id="payLines"></div>
-          <div class="ppHint">Polygon network only &#183; USDC sent on another network cannot be detected</div></div>
-      </div>
-      <div class="payInfo"> <!-- phone landscape: the status box and the two rules share one row -->
+          <div class="payBody">
+            <div class="payAmount">2 USDC <small>(POLYGON)</small></div>
+            <div id="payLines"></div>
+          </div>
+        </div>
         <div class="payStatus">
           <div class="ppLbl">PAYMENT STATUS</div>
           <div class="payState"><i class="payDot"></i>WAITING FOR PAYMENT</div>
         </div>
-        <div class="ppFacts">
-          <div class="ppFact inv"><b>5 BLOCKS</b><span>Once your payment is confirmed in 5 blocks, the lock of the level opens automatically</span></div>
-          <div class="ppFact"><b>ALREADY PAID?</b><span>Cleared the game cache? No need to pay again &#183; just open the game online and the lock opens</span></div>
-        </div>
+      </div>
+      <div class="ppFacts"> <!-- the three rules -->
+        <div class="ppFact inv"><b>CONFIRMATION</b><span>Once your payment is confirmed in 5 blocks, the lock of the series opens automatically</span></div>
+        <div class="ppFact"><b>ALREADY PAID?</b><span>Cleared the game cache? No need to pay again &#183; just open the game online and the lock opens</span></div>
+        <div class="ppFact inv"><b>TOKEN CONTRACT</b><span class="payToken">0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359</span><span>Polygon network only &#183; USDC sent on another network cannot be detected</span></div> <!-- an explanation only: nothing to copy -->
       </div>
       <div class="ppBack"><button class="btnSub" id="btnPayBack">&#8592; BACK</button></div>
     </div>
@@ -1382,9 +1387,9 @@ function buildGrid(si){
   grid.innerHTML='';
   const {a,b}=seriesRange(si||0);
   for(let i=a;i<b;i++){
-    const d=document.createElement('div'),lock=!lvLoaded(i); // a locked stage (series 2 in the public build): the lock above its number
+    const d=document.createElement('div'),lock=!lvLoaded(i); // a locked stage (series 2 in the public build): the lock between its number and its name
     d.className='lvCard'+(done[i]?' done':'')+(lock?' locked':'');
-    d.innerHTML=(lock?'<div class="lock">'+LOCK+'</div>':'')+'<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
+    d.innerHTML='<div class="n">'+faNum(i+1)+'</div>'+(lock?'<div class="lock">'+LOCK+'</div>':'')+'<div class="t">'+LEVELS[i].name+'</div>'+
       '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
     d.onclick=()=>{ac();openLevel(i)};
     grid.appendChild(d);
@@ -1684,25 +1689,26 @@ function ppRun(){
 }
 
 /* ---------- payment page: a locked stage opens it ---------- */
-/* Every series 2 stage of the public build is locked: its card carries a lock and a click opens this page — the price,
-   the recipient wallet and the USDC token contract (each copyable) and the QR of the wallet, plus the payment status.
-   The server-side payment check is not built yet: the page shows the payment, it verifies none (lvStart() is the path
-   an unlocked stage takes). */
-const PAY={to:'0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1',token:'0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'}; // the recipient wallet, the USDC token contract on Polygon
+/* Every series 2 stage of the public build is locked: its card carries a lock and a click opens this page — one payment
+   unlocks the whole series of that stage. The page shows the QR and the recipient wallet of the payment (copyable), the
+   payment status and the rules. The server-side payment check is not built yet: the page verifies nothing (lvStart() is
+   the path an unlocked stage takes). */
+const PAY={to:'0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1'}; // the recipient wallet
+const PAY_ICONS='<svg class="iCopy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="iCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'; // the copy icon and the tick that replaces it
 let payLv=0; // the locked stage the page was opened for
-function payLines(){ // the two addresses: label, address, and the copy button beside them
-  document.getElementById('payLines').innerHTML=[['SEND TO',PAY.to],['TOKEN CONTRACT',PAY.token]].map(l=>
-    '<div class="payLine"><div class="ppLbl">'+l[0]+'</div><span>'+l[1]+'</span><button class="btnTiny" data-copy="'+l[1]+'">COPY</button></div>').join('');
+function payLines(){ // the recipient wallet: the label with the copy icon at its right end, the address under it
+  document.getElementById('payLines').innerHTML='<div class="payLine"><div class="ppLbl">SEND TO</div><code>'+PAY.to+'</code><button class="payCopy" data-copy="'+PAY.to+'" aria-label="Copy the payment address">'+PAY_ICONS+'<em>COPIED</em></button></div>';
 }
 function copyText(t){ // the clipboard API where the page may use it, the selection fallback elsewhere (a WebView)
   const sel=()=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:-100px;opacity:0';
     document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok;};
   return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>sel()):Promise.resolve(sel());
 }
-function showPay(i){
+function showPay(i){ // one payment unlocks the whole series of the locked stage: any of its stages opens the same page
+  const si=Math.floor(i/SERIES),{a,b}=seriesRange(si);
   payLv=i;G.state='title';SFX.btn();
-  document.getElementById('payTitle').textContent='UNLOCK LEVEL '+faNum(i+1);
-  document.getElementById('payTag').textContent=LEVELS[i].name+' \u00b7 '+seriesName(Math.floor(i/SERIES));
+  document.getElementById('payTitle').textContent='UNLOCK LEVELS '+faNum(a+1)+'-'+faNum(b);
+  document.getElementById('payTag').textContent=seriesName(si);
   showPanel('payPanel');
 }
 
@@ -1761,9 +1767,9 @@ document.getElementById('ppAddr').addEventListener('input',()=>ppErr(''));
 /* payment page */
 payLines();
 document.getElementById('btnPayBack').onclick=()=>{SFX.btn();showLevels(Math.floor(payLv/SERIES));}; // back to the stage list the click came from
-document.getElementById('payLines').addEventListener('click',e=>{ // a copy button reads COPIED for a moment
+document.getElementById('payLines').addEventListener('click',e=>{ // the copy icon turns into the tick + COPIED for a moment
   const b=e.target.closest('[data-copy]');if(!b)return;
-  copyText(b.dataset.copy).then(ok=>{if(!ok)return;clearTimeout(b._t);b.textContent='COPIED';b._t=setTimeout(()=>{b.textContent='COPY'},1400);});
+  copyText(b.dataset.copy).then(ok=>{if(!ok)return;b.classList.add('done');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('done'),2000);});
 });
 
 syncMuteBtns();

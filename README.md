@@ -32,9 +32,10 @@ Open `dist/shadow-step.html` in any browser — that's the whole game. Series 1 
 fully offline. The ten **series 2** stages are **locked** in the public build:
 they keep their data and build formula out of the public files (it lives in the
 server database), their stage cards carry a lock, and clicking one opens the
-**payment page** — 2 USDC on Polygon (see
-[Payment page](#payment-page-locked-stages)). The server-side payment check is
-not built yet: the page shows the payment, nothing unlocks a stage for now.
+**payment page** of the series — one payment of 2 USDC (Polygon) is for all
+ten stages (see [Payment page](#payment-page-locked-stages)). The server-side
+payment check is not built yet: the page shows the payment, nothing unlocks a
+stage for now.
 Series 1 can be hosted anywhere you like (GitHub Pages, any static host) with no
 server at all; the touch-layout sync and ProPlay need one — a copy served over
 http(s) uses its own origin, a copy opened from a file (the APK) needs `SS_API`
@@ -191,8 +192,8 @@ stretches to the tallest one (a wrapped series title or level name,
 which phones with enlarged WebView text produce), and the content
 stays on the stretched card's center (equal top/bottom padding)
 instead of sticking to its top. A series 2 stage card of the public build carries
-a **lock** above its number — the stage is locked, a click opens the payment
-page; series 1 cards and every card of the private editions show none.
+a **lock** between its number and its name — the stage is locked, a click opens
+the payment page; series 1 cards and every card of the private editions show none.
 
 ## Responsive stage, HUD and screen edges
 
@@ -303,35 +304,41 @@ the build folders are gitignored run-time files.
 ## Payment page (locked stages)
 
 The ten **series 2** stages are paid content of the public build: every one of
-them is **locked**. Their stage cards show a lock above the number, and a click
-— `NEXT LEVEL` after stage 10 included — opens the **payment page**
-(`#payPanel` in `src/ss_part1.html`; the `PAY` constants and `showPay()` in
-`src/ss_part4.js`) in the flat card rhythm of the ProPlay page:
+them is **locked**. Their stage cards show a lock between the number and the
+name, and a click — `NEXT LEVEL` after stage 10 included — opens the
+**payment page of the series** (`#payPanel` in `src/ss_part1.html`; the `PAY`
+constant and `showPay()` in `src/ss_part4.js`): one payment unlocks the whole
+series, so any of its stages opens the same page, titled `UNLOCK LEVELS 11-20`
+with the series name. In the flat card rhythm of the ProPlay page:
 
-- the **QR code** of the recipient wallet with `SCAN TO PAY` — the one embedded
-  bitmap of the game, a data URI in the markup (872 px square, it decodes to the
-  wallet address);
-- the **payment card**: `2 USDC · ON POLYGON`, then the recipient wallet
-  `0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1` (`SEND TO`) and the USDC token
-  contract `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` (`TOKEN CONTRACT`),
-  each with a **COPY** button that reads `COPIED` for a moment (the clipboard API
-  where the page may use it, a hidden field + `execCommand` elsewhere — a
-  WebView); a tap on an address selects it whole;
+- one **light card** — the **QR code** of the recipient wallet (the one
+  embedded bitmap of the game, a data URI in the markup, 872 px square, it
+  decodes to the wallet address), the price `2 USDC (POLYGON)` and the
+  recipient wallet `0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1` (`SEND TO`),
+  so the code visibly belongs to that address. A **copy icon** at the right of
+  the label copies it (the clipboard API where the page may use it, a hidden
+  field + `execCommand` elsewhere — a WebView) and turns into a tick with
+  `COPIED` beside it for two seconds; a tap on the address selects it whole;
 - the **payment status** box: `PAYMENT STATUS · WAITING FOR PAYMENT`;
-- the two rules: `5 BLOCKS` — once the payment is confirmed in 5 blocks, the
-  lock of the level opens automatically; `ALREADY PAID?` — cleared the game
-  cache? No need to pay again, just open the game online and the lock opens;
+- the three rules: `CONFIRMATION` — once the payment is confirmed in 5 blocks,
+  the lock of the series opens automatically; `ALREADY PAID?` — cleared the
+  game cache? No need to pay again, just open the game online and the lock
+  opens; `TOKEN CONTRACT` — the USDC token contract
+  `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` as plain text (Polygon network
+  only, USDC sent on another network cannot be detected): an explanation
+  only, without a copy button;
 - `BACK`, to the stage list the click came from.
 
 **This is the appearance only.** The server-side payment check is not built
 yet: the page requests nothing, the status never changes and no stage unlocks
 in the public build. `lvStart()` is the path an unlocked stage takes once that
 check exists. The private editions embed the series 2 data: their cards carry
-no lock and a click starts the stage. Layout: the QR tile and the payment card
-side by side, the status box and the two rules below (one row on landscape
-phones, one column on portrait phones) — everything is in view from a
-640×360 landscape phone up to a desktop window; only portrait phones scroll
-inside the card, like the ProPlay page.
+no lock and a click starts the stage. Layout: the light card with the status
+box under it, the three rules below; the QR sits beside the price and the
+address (above them on portrait phones), and on landscape phones the status
+box moves up beside the light card so the rules keep one row — everything is
+in view from a 640×360 landscape phone up to a desktop window; only portrait
+phones scroll inside the card, like the ProPlay page.
 
 Series 2 data is **encrypted all the way into the game**: the server answers
 `GET /api/level/<n>` with AES-256-GCM ciphertext (`{iv, ct}`) under the key of
