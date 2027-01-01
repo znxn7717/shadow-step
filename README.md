@@ -74,7 +74,7 @@ scripts/build.sh                 # -> dist/shadow-step.html  (must print JS SYNT
 scripts/fetch_android_tools.sh   # ecj.jar + build-tools 34 + platform-34 (~440 MB)
 scripts/build_apk.sh             # -> dist/shadow-step.apk
 
-# private editions: the series 2 level data is read from the encrypted server
+# private editions: the series 2 level data is read and decrypted from the server
 # database (python3 with the server/requirements.txt packages) and embedded, so
 # every stage plays without the server; they are gitignored — deliver them as
 # files, never commit them
@@ -82,8 +82,8 @@ PRIVATE=1 scripts/build.sh       # -> dist/shadow-step-private.html
 PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 
 # gameplay regression suite (104 cases, headless browser; reads the series 2 levels
-# from the encrypted server/shadowstep.sqlite, so python3 with the packages of
-# server/requirements.txt is needed too)
+# from server/shadowstep.sqlite and decrypts them with DB_CRYPTOGRAPHY_KEY, so python3 with
+# the packages of server/requirements.txt is needed too)
 scripts/run_web_tests.sh
 ```
 
@@ -236,9 +236,11 @@ default positions and sizes.
 
 ## Server: touch-layout sync and series 2 levels
 
-`server/` is a small FastAPI app on the SQLCipher-encrypted database
-`server/shadowstep.sqlite`, opened with `DB_PASSWORD` (a root `.env` wins over the
-committed root `env.example`); `create_all_tables()` adds any missing table at
+`server/` is a small FastAPI app on the SQLite database `server/shadowstep.sqlite`
+— an ordinary SQLite file, except for the `data` column of its `levels` table,
+which holds the series 2 level data AES-256-GCM encrypted under `DB_CRYPTOGRAPHY_KEY` (a
+root `.env` wins over the committed root `env.example`; see
+`server/level_crypto.py`); `create_all_tables()` adds any missing table at
 start-up, so deploying the sync needs no migration. The root
 `docker-compose.yml` builds `server/` and hands both env files to the container as
 environment variables. In the container `/app` is the image's copy of `server/`
@@ -402,7 +404,7 @@ android/
 server/               FastAPI API + database: touch-button layout sync, series 2 level data, ProPlay promoters (see "Server")
   builds/             gitignored run-time folders, one per promoter address (<address>/shadow-step.html + .apk), bind-mounted into the container and kept out of the image by server/.dockerignore
 docker-compose.yml    Compose file for the server: builds server/, hands env.example/.env to the container as environment variables, bind-mounts the database file and server/builds into it
-env.example           committed env values (DB_PASSWORD, SS_API, SS_API_KEY); an untracked .env beside it overrides them
+env.example           committed env values (DB_CRYPTOGRAPHY_KEY, SS_API, SS_API_KEY); an untracked .env beside it overrides them
 dist/                 final artifacts (single-file HTML and APK; the gitignored private editions are built here too)
 ```
 

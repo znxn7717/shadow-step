@@ -3,10 +3,10 @@ const {execSync}=require('child_process');
 const fs=require('fs');
 const path=require('path');
 // Series 2 level data lives in the server database, not in the build: hand the suite the real levels
-// straight from that encrypted file (opened with DB_PASSWORD, like the server does), so the stage
+// straight from that file (its data column decrypted with DB_CRYPTOGRAPHY_KEY, like the server does), so the stage
 // replays still run against the real data.
 const lvdb=()=>{try{
-  return execSync(`python3 -I -c "import json,os;from dotenv import load_dotenv;from sqlcipher3 import dbapi2 as s;p='${path.join(__dirname,'..')}';q=chr(39);load_dotenv(p+'/.env');load_dotenv(p+'/env.example');c=s.connect(p+'/server/shadowstep.sqlite');c.execute('PRAGMA key = '+q+os.environ['DB_PASSWORD'].replace(q,q*2)+q);print(json.dumps({str(i):json.loads(d) for i,d in c.execute('select id,data from levels')}))"`,{encoding:'utf8'});
+  return execSync(`python3 -I -c "import json,os,sqlite3,sys;from dotenv import load_dotenv;p='${path.join(__dirname,'..')}';load_dotenv(p+'/.env');load_dotenv(p+'/env.example');sys.path.insert(0,p+'/server');from level_crypto import decrypt;c=sqlite3.connect(p+'/server/shadowstep.sqlite');print(json.dumps({str(i):json.loads(decrypt(d)) for i,d in c.execute('select id,data from levels')}))"`,{encoding:'utf8'});
 }catch(e){console.log('WARN: could not read server/shadowstep.sqlite - the series 2 stage replays will fail');return '{}';}};
 const js='window.__SS_DB='+lvdb()+';\n'+fs.readFileSync(path.join(__dirname,'ss_test.js'),'utf8');
 const b64=Buffer.from(js).toString('base64');

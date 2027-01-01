@@ -1,7 +1,26 @@
 # server/models.py
-from sqlalchemy import Column, String, Text, DateTime, Integer
+from sqlalchemy import Column, DateTime, Integer, String, Text, TypeDecorator
+from services import decrypt, encrypt
 from sqlalchemy.sql import func
 from db import Base
+
+class EncryptedText(TypeDecorator):
+    """Text stored AES-256-GCM encrypted under DB_CRYPTOGRAPHY_KEY (level_crypto.py): series 2 level data is never plain text at rest"""
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return None if value is None else encrypt(value)
+
+    def process_result_value(self, value, dialect):
+        return None if value is None else decrypt(value)
+
+class Level(Base):
+    __tablename__ = "levels"
+
+    id = Column(Integer, primary_key=True)             # level number (1-based), as the stage cards show it
+    data = Column(EncryptedText, nullable=False)       # JSON: the level's data and build formula — every field of the level component but name, which the game's public stage card carries
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 class Layout(Base):
     __tablename__ = "layouts"
@@ -11,12 +30,6 @@ class Layout(Base):
     ts = Column(Integer, nullable=False, default=0)            # device timestamp of the last change: the newer record wins
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-class Level(Base):
-    __tablename__ = "levels"
-
-    id = Column(Integer, primary_key=True)             # level number (1-based), as the stage cards show it
-    data = Column(Text, nullable=False)                # JSON: the level's data and build formula — every field of the level component but name, which the game's public stage card carries
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 class Promoter(Base):
     __tablename__ = "promoters"

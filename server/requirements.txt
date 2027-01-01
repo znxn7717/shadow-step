@@ -1,7 +1,6 @@
 fastapi
 uvicorn[standard]
 sqlalchemy
-sqlcipher3-wheels
 cryptography
 eth-account
 httpx

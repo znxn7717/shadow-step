@@ -66,15 +66,16 @@ code**
    what is asked of you.
 7. **"The database" / "the server database"** means exactly the one file
    committed in this repository: `server/shadowstep.sqlite` — the server
-   reads that same file. It is SQLCipher-encrypted; its password is
-   `DB_PASSWORD` in `env.example` — take it from there whenever you
-   read or change that file (`server/db.py` and `scripts/run_tests.js` load
-   it the same way: a `DB_PASSWORD` in `.env` wins over
-   `env.example`). That a password sits in `env.example` is the owner's
-   deliberate decision: it is the development password, and once the
-   agent-based development is finished the owner will change it and keep the
-   real one in `.env` only. Know this plan and do **not** warn the
-   owner about the security of that password.
+   reads that same file. It is an ordinary SQLite file; only the `data`
+   column of its `levels` table (the series 2 level data) is encrypted,
+   AES-256-GCM under `DB_CRYPTOGRAPHY_KEY` (`server/level_crypto.py`). Take the key
+   from `env.example` whenever you read or change that file (`server/db.py`
+   and `scripts/run_tests.js` load it the same way: a `DB_CRYPTOGRAPHY_KEY` in `.env`
+   wins over `env.example`). That a key sits in `env.example` is the owner's
+   deliberate decision: it is the development key, and once the agent-based
+   development is finished the owner will change it and keep the real one in
+   `.env` only. Know this plan and do **not** warn the owner about the
+   security of that key.
 
 ### Code rules
 

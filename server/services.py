@@ -1,6 +1,10 @@
 # server/services.py
 from eth_utils import is_checksum_address, is_hex_address, keccak, to_checksum_address
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives import hashes
 from fastapi import HTTPException
+from functools import cache
 from pathlib import Path
 import hashlib
 import secrets
@@ -12,6 +16,25 @@ LEVEL_CACHE_KEY = base64.b64encode(hashlib.sha256((secrets.token_urlsafe(32)).en
 
 # docker-compose mounts server/builds here: one folder per promoter, named by its address
 PP_DIR = Path('builds')
+
+# DB_CRYPTOGRAPHY_KEY (any password; the env files at the repo root, .env winning over env.example) is the key the series 2
+# level data of the levels table is encrypted with: AES-256-GCM, one random 96-bit iv per record,
+# stored as base64(iv + ciphertext). Plain SQLite holds every other table and column as is.
+_SALT = b"shadowstep-levels"
+_ITERATIONS = 200_000
+
+@cache
+def _key():
+    return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=_SALT, iterations=_ITERATIONS).derive(
+        os.environ["DB_CRYPTOGRAPHY_KEY"].encode())
+
+def encrypt(plain: str) -> str:
+    iv = os.urandom(12)
+    return base64.b64encode(iv + AESGCM(_key()).encrypt(iv, plain.encode(), None)).decode()
+
+def decrypt(token: str) -> str:
+    raw = base64.b64decode(token)
+    return AESGCM(_key()).decrypt(raw[:12], raw[12:], None).decode()
 
 def pp_addr(a: str):
     """a valid EVM address in EIP-55 form — the referral code of that promoter's builds; 422 otherwise (mixed-case input must carry its checksum)"""
