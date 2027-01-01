@@ -240,7 +240,7 @@ default positions and sizes.
 — an ordinary SQLite file, except for the `data` column of its `levels` table,
 which holds the series 2 level data AES-256-GCM encrypted under `DB_CRYPTOGRAPHY_KEY` (a
 root `.env` wins over the committed root `env.example`; see
-`server/level_crypto.py`); `create_all_tables()` adds any missing table at
+`server/services.py`); `create_all_tables()` adds any missing table at
 start-up, so deploying the sync needs no migration. The root
 `docker-compose.yml` builds `server/` and hands both env files to the container as
 environment variables. In the container `/app` is the image's copy of `server/`
@@ -251,6 +251,15 @@ rebuild. After a `git pull` or checkout that rewrote the database file, run
 `docker compose up -d --build --force-recreate` so the container reads the new
 file. The game uses eight client endpoints, each behind the
 optional `X-API-Key` (`API_KEY` in `.env`):
+
+**Changing `DB_CRYPTOGRAPHY_KEY`:** put the new key into the root `.env` (the
+development key stays in `env.example`) and run `cd server && python3 services.py`
+— `rekey()` in `server/services.py` decrypts every `levels` row with the old key
+and encrypts it again with the new one, in place — the file is not replaced, so
+the container's bind mount stays valid — and a wrong old key aborts before
+anything is written. Then run `docker compose up -d --force-recreate` so the
+server starts with the new key. `rekey(old, new)` takes any pair of keys for other
+cases.
 
 | Endpoint | Purpose |
 |---|---|

@@ -5,7 +5,7 @@ from sqlalchemy.sql import func
 from db import Base
 
 class EncryptedText(TypeDecorator):
-    """Text stored AES-256-GCM encrypted under DB_CRYPTOGRAPHY_KEY (level_crypto.py): series 2 level data is never plain text at rest"""
+    """Text stored AES-256-GCM encrypted under DB_CRYPTOGRAPHY_KEY (services.py): series 2 level data is never plain text at rest"""
     impl = Text
     cache_ok = True
 

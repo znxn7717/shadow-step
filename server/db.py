@@ -8,7 +8,7 @@ import logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(funcName)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# DB_CRYPTOGRAPHY_KEY decrypts the series 2 level data of the levels table (level_crypto.py): the env files at the repo
+# DB_CRYPTOGRAPHY_KEY decrypts the series 2 level data of the levels table (services.py): the env files at the repo
 # root, .env winning over env.example (in the container both come from docker-compose env_file)
 load_dotenv("../.env")
 load_dotenv("../env.example")

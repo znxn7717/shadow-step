@@ -8,6 +8,7 @@ from functools import cache
 from pathlib import Path
 import hashlib
 import secrets
+import sqlite3
 import base64
 import os
 
@@ -35,6 +36,21 @@ def encrypt(plain: str) -> str:
 def decrypt(token: str) -> str:
     raw = base64.b64decode(token)
     return AESGCM(_key()).decrypt(raw[:12], raw[12:], None).decode()
+
+def rekey(old: str, new: str, db: str = "shadowstep.sqlite"):
+    """Re-encrypt every levels row of the SQLite file db from key old to key new, in place; a wrong old key leaves the file untouched"""
+    def k(pw): return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=_SALT, iterations=_ITERATIONS).derive(pw.encode())
+    a, b = AESGCM(k(old)), AESGCM(k(new))
+    c = sqlite3.connect(f"file:{db}?mode=rw", uri=True) # read-write, never created on a wrong path
+    try:
+        rows = c.execute("select id,data from levels").fetchall()
+        for i, t in rows:
+            raw = base64.b64decode(t); plain = a.decrypt(raw[:12], raw[12:], None)
+            iv = os.urandom(12)
+            c.execute("update levels set data=? where id=?", (base64.b64encode(iv + b.encrypt(iv, plain, None)).decode(), i))
+        c.commit()
+    finally:
+        c.close()
 
 def pp_addr(a: str):
     """a valid EVM address in EIP-55 form — the referral code of that promoter's builds; 422 otherwise (mixed-case input must carry its checksum)"""

@@ -111,9 +111,9 @@
     const a=run(60);
     return [30,120,144].map(run).every(r=>Math.abs(Math.round(r[0]/TICK)-Math.round(a[0]/TICK))<=1&&Math.abs(r[1]-a[1])<=1&&Math.abs(r[2]-a[2])<8);});
 
-  // --- level intro: title + hint on a dark veil (30% of the stage shows through); the run starts only once it has fully faded ---
+  // --- level intro: title + hint on a dark veil (10% of the stage shows through); the run starts only once it has fully faded ---
   const pxAt=()=>ctx.getImageData(Math.round((OX+1154*K)*DPR),Math.round((OY+590*K)*DPR),1,1).data[0]; // EXIT outline pixel (world 1154,590)
-  const veiled=(dim,bright)=>{const r=dim/bright;return r>.2&&r<.4;}; // ~30% of the original brightness is left
+  const veiled=(dim,bright)=>{const r=dim/bright;return r>.05&&r<.2;}; // ~10% of the original brightness is left
   T('intro-holds-the-run',()=>{startLevel(0);keys.right=true;runFrames(INTRO_END-.5);
     const held=G.introT<INTRO_END&&G.t===0&&G.runTick===0&&P.x===LEVELS[0].spawn[0];
     runFrames(1);keys.right=false;return held&&G.introT>=INTRO_END&&G.t>=TICK&&P.x>LEVELS[0].spawn[0];});

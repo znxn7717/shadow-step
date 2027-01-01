@@ -31,7 +31,7 @@ PART2=$(awk -v inj="$LEVELS_JS" '
 #    through awk, because the JSON carries backslash escapes that awk -v would rewrite.
 if [ -n "$PRIVATE" ]; then
   PART2="$PART2
-$(python3 -I -c "import json,os,sqlite3,sys;from dotenv import load_dotenv;load_dotenv('.env');load_dotenv('env.example');sys.path.insert(0,'server');from level_crypto import decrypt;c=sqlite3.connect('server/shadowstep.sqlite');d={str(i):json.loads(decrypt(t)) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
+$(python3 -I -B -c "import json,os,sqlite3,sys;from dotenv import load_dotenv;load_dotenv('.env');load_dotenv('env.example');sys.path.insert(0,'server');from services import decrypt;c=sqlite3.connect('server/shadowstep.sqlite');d={str(i):json.loads(decrypt(t)) for i,t in c.execute('select id,data from levels')};print('/* PRIVATE EDITION: series 2 level data from the server database, embedded so every stage plays without the server */');print('(()=>{const D='+json.dumps(d).replace('<',chr(92)+'u003c')+';for(const k in D)Object.assign(LEVELS[k-1],D[k]);})();')")"
 fi
 
 # 3. SS_API / SS_API_KEY are never written into the source: they are read from env.example at the repo root (a

@@ -68,13 +68,14 @@ code**
    committed in this repository: `server/shadowstep.sqlite` — the server
    reads that same file. It is an ordinary SQLite file; only the `data`
    column of its `levels` table (the series 2 level data) is encrypted,
-   AES-256-GCM under `DB_CRYPTOGRAPHY_KEY` (`server/level_crypto.py`). Take the key
+   AES-256-GCM under `DB_CRYPTOGRAPHY_KEY` (`server/services.py`). Take the key
    from `env.example` whenever you read or change that file (`server/db.py`
    and `scripts/run_tests.js` load it the same way: a `DB_CRYPTOGRAPHY_KEY` in `.env`
    wins over `env.example`). That a key sits in `env.example` is the owner's
    deliberate decision: it is the development key, and once the agent-based
    development is finished the owner will change it and keep the real one in
-   `.env` only. Know this plan and do **not** warn the owner about the
+   `.env` only — `rekey()` in `server/services.py` then re-encrypts that file
+   under the new key. Know this plan and do **not** warn the owner about the
    security of that key.
 
 ### Code rules

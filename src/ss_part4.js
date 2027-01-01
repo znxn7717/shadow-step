@@ -352,7 +352,7 @@ function render(){
     drawRunner(0,0,1,1,'#ff2e63',0);ctx.restore();
   }
   if(G.state!=='layout'){ // the layout editor shows the bare stage: no death veil, no intro card
-    if(!P.alive)dimStage(DIM); // darker, 30% see-through backdrop behind the death message
+    if(!P.alive)dimStage(DIM); // darker, 10% see-through backdrop behind the death message
     drawReadyIntro();}
   ctx.restore();
 }
