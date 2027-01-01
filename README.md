@@ -85,7 +85,7 @@ scripts/build_apk.sh             # -> dist/shadow-step.apk
 PRIVATE=1 scripts/build.sh       # -> dist/shadow-step-private.html
 PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 
-# gameplay regression suite (113 cases, headless browser; reads the series 2 levels
+# gameplay regression suite (114 cases, headless browser; reads the series 2 levels
 # from server/shadowstep.sqlite and decrypts them with DB_CRYPTOGRAPHY_KEY, so python3 with
 # the packages of server/requirements.txt is needed too)
 scripts/run_web_tests.sh
@@ -311,22 +311,24 @@ constant and `showPay()` in `src/ss_part4.js`): one payment unlocks the whole
 series, so any of its stages opens the same page, titled `UNLOCK LEVELS 11-20`
 with the series name. In the flat card rhythm of the ProPlay page:
 
-- one **light card** — the **QR code** of the recipient wallet (the one
-  embedded bitmap of the game, a data URI in the markup, 872 px square, it
-  decodes to the wallet address), the price `2 USDC (POLYGON)` and the
+- one **light card** — the **QR code** of the recipient wallet (an embedded
+  bitmap of the game, a data URI in the markup, 872 px square, it decodes to
+  the wallet address), the price `2 USDC (POLYGON)` with the **token logo**
+  in front of it (the second embedded bitmap: a 128 px data URI in the CSS,
+  `.tok`; the ProPlay payout hint shows the same logo beside `USDC`) and the
   recipient wallet `0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1` (`SEND TO`),
   so the code visibly belongs to that address. A **copy icon** at the right of
   the label copies it (the clipboard API where the page may use it, a hidden
   field + `execCommand` elsewhere — a WebView) and turns into a tick with
   `COPIED` beside it for two seconds; a tap on the address selects it whole;
 - the **payment status** box: `PAYMENT STATUS · WAITING FOR PAYMENT`;
-- the three rules: `CONFIRMATION` — once the payment is confirmed in 5 blocks,
-  the lock of the series opens automatically; `ALREADY PAID?` — cleared the
-  game cache? No need to pay again, just open the game online and the lock
-  opens; `TOKEN CONTRACT` — the USDC token contract
-  `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` as plain text (Polygon network
-  only, USDC sent on another network cannot be detected): an explanation
-  only, without a copy button;
+- the three rules: `TOKEN CONTRACT` — the USDC token contract
+  `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` as plain text (USDC on
+  Polygon only, another token cannot be detected): an explanation only,
+  without a copy button; `CONFIRMATION` — once the payment is confirmed in
+  5 blocks, the lock of the series opens automatically; `ALREADY PAID?` —
+  cleared the game cache? No need to pay again, just open the game online
+  and the lock opens;
 - `BACK`, to the stage list the click came from.
 
 **This is the appearance only.** The server-side payment check is not built
@@ -459,7 +461,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html (PRIVATE=1: + series 2 data -> dist/shadow-step-private.html)
   build_apk.sh        full APK build (compile/dex/package/align/sign; PRIVATE=1 -> dist/shadow-step-private.apk)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    113-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    114-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
@@ -488,7 +490,7 @@ identical icon everywhere.
 
 In short: never edit `dist/` directly (fix the source and rebuild); never
 change physics without consciously updating the tests; UI icons stay inline
-SVG (the payment QR code is the one embedded bitmap, a data URI); the visual
+SVG (the payment QR code and the token logo are the two embedded bitmaps, data URIs); the visual
 style stays flat and strictly minimal — pure black
 backgrounds, fully opaque black menus (only in-game overlays like the HUD,
 touch buttons and hints are transparent), monochrome art (white/grays) with a

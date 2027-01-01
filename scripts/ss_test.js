@@ -337,8 +337,8 @@
       light.classList.contains('inv')&&light.contains(p.querySelector('#payQr'))&&btn.length===1&&light.contains(btn[0])&& // one light card: the QR, the price and the wallet
       p.querySelector('.payAmount').textContent==='2 USDC (POLYGON)'&&(txt.match(/2 USDC/g)||[]).length===1&&!/SCAN TO PAY|ON POLYGON/.test(txt)&&
       btn[0].dataset.copy===ADDR&&p.querySelector('.payLine code').textContent===ADDR&&
-      facts.join()==='CONFIRMATION,ALREADY PAID?,TOKEN CONTRACT'&&/confirmed in 5 blocks/i.test(txt)&&/lock of the series opens/i.test(txt)&&
-      /open the game online and the lock opens/i.test(txt)&&p.querySelector('.payToken').textContent===TOKEN&&/Polygon network only/i.test(txt)&&
+      facts.join()==='TOKEN CONTRACT,CONFIRMATION,ALREADY PAID?'&&/confirmed in 5 blocks/i.test(txt)&&/lock of the series opens/i.test(txt)&&
+      /open the game online and the lock opens/i.test(txt)&&p.querySelector('.payToken').textContent===TOKEN&&/USDC \(on Polygon\) only/i.test(txt)&&/another token cannot be detected/i.test(txt)&&
       !p.querySelector('.ppFact [data-copy]')&& // the token contract is an explanation only: nothing to copy
       p.querySelector('.payState').textContent.trim()==='WAITING FOR PAYMENT'&&
       p.querySelector('#payQr').src.startsWith('data:image/png;base64,');
@@ -406,6 +406,10 @@
   T('proplay-without-a-server-address-says-so',()=>{const real=apiBase;apiBase=()=>'';try{showPro();const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun');
     i.value=ADDR;ppRun();const e=document.getElementById('ppErr'),shown=e.classList.contains('show'),t=e.textContent;ppErr('');i.value='';showTitle();
     return shown&&/no ProPlay server/.test(t)&&!/internet/i.test(t)&&!b.disabled&&b.textContent==='RUN';}finally{apiBase=real;}});
+
+  // --- the token logo (the second embedded bitmap, a data URI) sits beside the token name on both pages ---
+  T('token-logo-beside-the-token-name',()=>{const logo=el=>!!el&&/^url\("data:image\/png;base64,/.test(getComputedStyle(el).backgroundImage);
+    return logo(document.querySelector('#payPanel .payAmount .tok'))&&logo(document.querySelector('#proPanel .ppHint .tok'));});
 
   return R.join('\n');
 })()
