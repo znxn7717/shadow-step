@@ -29,16 +29,19 @@ one file per level in `src/levels/`, assembled by
 ## Play (browser)
 
 Open `dist/shadow-step.html` in any browser — that's the whole game. Series 1 is
-fully offline. The ten **series 2** stages keep their data and build formula out
-of the public files: it lives in the server database and is loaded when a stage
-is clicked (see [Server](#server-touch-layout-sync-and-series-2-levels)), so
-those stages need the game to reach the server — a copy served over http(s)
-uses its own origin, a copy opened from a file (the APK) needs `SS_API` set to
-the server URL. Series 1 can be hosted anywhere you like (GitHub Pages, any
-static host) with no server at all. The **private editions**
+fully offline. The ten **series 2** stages are **locked** in the public build:
+they keep their data and build formula out of the public files (it lives in the
+server database), their stage cards carry a lock, and clicking one opens the
+**payment page** — 2 USDC on Polygon (see
+[Payment page](#payment-page-locked-stages)). The server-side payment check is
+not built yet: the page shows the payment, nothing unlocks a stage for now.
+Series 1 can be hosted anywhere you like (GitHub Pages, any static host) with no
+server at all; the touch-layout sync and ProPlay need one — a copy served over
+http(s) uses its own origin, a copy opened from a file (the APK) needs `SS_API`
+set to the server URL. The **private editions**
 (`dist/shadow-step-private.html` / `dist/shadow-step-private.apk`, see
 [Build from source](#build-from-source)) embed the series 2 data, so every
-stage plays there without a server.
+stage plays there without a server and without a payment.
 
 ## Install on Android
 
@@ -81,7 +84,7 @@ scripts/build_apk.sh             # -> dist/shadow-step.apk
 PRIVATE=1 scripts/build.sh       # -> dist/shadow-step-private.html
 PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 
-# gameplay regression suite (104 cases, headless browser; reads the series 2 levels
+# gameplay regression suite (113 cases, headless browser; reads the series 2 levels
 # from server/shadowstep.sqlite and decrypts them with DB_CRYPTOGRAPHY_KEY, so python3 with
 # the packages of server/requirements.txt is needed too)
 scripts/run_web_tests.sh
@@ -109,7 +112,8 @@ future paid ones — can be added without touching the engine:
 src/levels/
   level_1.js ... level_10.js   series 1: one file per level with all of its data
   level_11.js ... level_20.js  series 2: the level's name only — its data and build formula
-                               live in the server database (see "Server") and load on click
+                               live in the server database (see "Server"); in the public build
+                               the stages are locked and open the payment page on click
   levels_manifest.js           LEVEL_PACKS: the "free" pack assembles LEVELS; SERIES_NAMES titles each series
 ```
 
@@ -119,17 +123,20 @@ the manifest. **This repo holds the free levels only**; premium level packs
 live in a separate private repository and follow the same component
 contract.
 
-**Series 2 levels are server levels.** Their public component files carry the
-`name` alone — that is what the stage cards show — and nothing else, so the
-public build cannot build those stages. Clicking a series 2 stage calls
-`GET /api/level/<n>`, which reads the level's data (every other field of the
-level component) from the `levels` table of `server/shadowstep.sqlite` and
-answers it AES-GCM encrypted — it never leaves the server in plain text; the
-game opens it in memory, merges it into `LEVELS[i]` for the session and caches
-the encrypted record as received (see
-[Server](#server-touch-layout-sync-and-series-2-levels)). Without the server a
-series 2 stage cannot start: the stage list then reports that its data is
-unavailable. Only the private editions embed the data. Series 1 is untouched
+**Series 2 levels are locked server levels.** Their public component files carry
+the `name` alone — that is what the stage cards show — and nothing else, so the
+public build cannot build those stages. In the public build every series 2 stage
+is locked: its card shows a lock and a click opens the payment page (see
+[Payment page](#payment-page-locked-stages)) instead of loading anything. The
+server-level loader (`lvStart()` → `lvLoad()` in `src/ss_part4.js`) is kept as
+the path an unlocked stage takes: `GET /api/level/<n>` reads the level's data
+(every other field of the level component) from the `levels` table of
+`server/shadowstep.sqlite` and answers it AES-GCM encrypted — it never leaves the
+server in plain text; the game opens it in memory, merges it into `LEVELS[i]`
+for the session and caches the encrypted record as received (see
+[Server](#server-touch-layout-sync-and-series-2-levels)). Nothing calls it
+until the server checks the payment. The private editions embed the data, so
+their cards carry no lock and a click starts the stage. Series 1 is untouched
 by this.
 
 Level file fields: `name`, `hint`, `maxEcho`, `echoEvery`, `freeRec`,
@@ -183,7 +190,9 @@ content centered horizontally and vertically: every card of a row
 stretches to the tallest one (a wrapped series title or level name,
 which phones with enlarged WebView text produce), and the content
 stays on the stretched card's center (equal top/bottom padding)
-instead of sticking to its top.
+instead of sticking to its top. A series 2 stage card of the public build carries
+a **lock** above its number — the stage is locked, a click opens the payment
+page; series 1 cards and every card of the private editions show none.
 
 ## Responsive stage, HUD and screen edges
 
@@ -266,8 +275,8 @@ cases.
 | `GET /api/layout/{device_id}` | the device's saved layout (`layout: null` = default buttons) |
 | `PUT /api/layout/{device_id}` with `{layout, ts}` | save it; an older `ts` never overwrites a newer record |
 | `DELETE /api/layout/{device_id}` | back to the defaults |
-| `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table, AES-256-GCM encrypted under the key of `GET /api/levels/key` — `{id, iv, ct}`, never plain text; 404 for a level the database does not hold |
-| `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with |
+| `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table, AES-256-GCM encrypted under the key of `GET /api/levels/key` — `{id, iv, ct}`, never plain text; 404 for a level the database does not hold. Only an unlocked stage asks for it (see [Payment page](#payment-page-locked-stages)) — the public build has none yet |
+| `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with (asked for together with the level above) |
 | `POST /api/proplay/run` with `{address}` | register the promoter's EVM wallet (EIP-55: mixed-case input must carry its checksum), write its build folder `builds/<address>/` and answer `{address, balance}`; one build a minute per address (422 `invalid EVM address`, 429 `too many builds`) |
 | `GET /api/proplay/file/{address}/web` | that promoter's web build, from `builds/<address>/shadow-step.html`: the public `dist/shadow-step.html` with the address embedded as `SS_REFERRER` (a folder that is missing, or older than `dist/`, is rebuilt on demand) |
 | `GET /api/proplay/file/{address}/apk` | the public `dist/shadow-step.apk` as is, from `builds/<address>/` — a personalized APK would have to be re-signed, which the server image has no toolchain for |
@@ -291,10 +300,46 @@ downloads, which the two `file` endpoints serve from that folder. Both builds
 come from `dist/`, which `docker-compose.yml` mounts into the server read-only;
 the build folders are gitignored run-time files.
 
+## Payment page (locked stages)
+
+The ten **series 2** stages are paid content of the public build: every one of
+them is **locked**. Their stage cards show a lock above the number, and a click
+— `NEXT LEVEL` after stage 10 included — opens the **payment page**
+(`#payPanel` in `src/ss_part1.html`; the `PAY` constants and `showPay()` in
+`src/ss_part4.js`) in the flat card rhythm of the ProPlay page:
+
+- the **QR code** of the recipient wallet with `SCAN TO PAY` — the one embedded
+  bitmap of the game, a data URI in the markup (872 px square, it decodes to the
+  wallet address);
+- the **payment card**: `2 USDC · ON POLYGON`, then the recipient wallet
+  `0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1` (`SEND TO`) and the USDC token
+  contract `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` (`TOKEN CONTRACT`),
+  each with a **COPY** button that reads `COPIED` for a moment (the clipboard API
+  where the page may use it, a hidden field + `execCommand` elsewhere — a
+  WebView); a tap on an address selects it whole;
+- the **payment status** box: `PAYMENT STATUS · WAITING FOR PAYMENT`;
+- the two rules: `5 BLOCKS` — once the payment is confirmed in 5 blocks, the
+  lock of the level opens automatically; `ALREADY PAID?` — cleared the game
+  cache? No need to pay again, just open the game online and the lock opens;
+- `BACK`, to the stage list the click came from.
+
+**This is the appearance only.** The server-side payment check is not built
+yet: the page requests nothing, the status never changes and no stage unlocks
+in the public build. `lvStart()` is the path an unlocked stage takes once that
+check exists. The private editions embed the series 2 data: their cards carry
+no lock and a click starts the stage. Layout: the QR tile and the payment card
+side by side, the status box and the two rules below (one row on landscape
+phones, one column on portrait phones) — everything is in view from a
+640×360 landscape phone up to a desktop window; only portrait phones scroll
+inside the card, like the ProPlay page.
+
 Series 2 data is **encrypted all the way into the game**: the server answers
 `GET /api/level/<n>` with AES-256-GCM ciphertext (`{iv, ct}`) under the key of
 `GET /api/levels/key`, a key the game keeps in memory for the session only — it
-is written neither to the cache nor anywhere else on the device. The game's
+is written neither to the cache nor anywhere else on the device. In the public
+build every series 2 stage is locked (see Payment page), so nothing asks for a
+level until the server checks the payment; the mechanism below is the path an
+unlocked stage takes. The game's
 level cache (`ss_lv2` in `localStorage`) is the one place series 2 data touches
 the device, so it holds exactly that encrypted record: neither a captured
 answer nor the cache alone can build a level. On a later session the game asks
@@ -352,7 +397,7 @@ which is why series 2 keeps its two signs in the top band above the pivots and
 crusher heads. Where the gaps between hazards are narrower than the text
 (level 12: three full-height lasers), a sign is split over two lines.
 
-## The twenty free levels
+## The twenty levels
 
 Series 1 — *First Steps*
 
@@ -371,8 +416,9 @@ Series 1 — *First Steps*
 
 Series 2 — *Deeper Shadows* (every stage keeps the lethal echoes close, adds
 a sentry bolt stream along the floor or at head height, and phases its
-gates independently of each other; the stages are **server levels** — only
-their names are public, the data loads from the server database on click)
+gates independently of each other; the stages are **locked server levels** —
+only their names are public, the data lives in the server database; in the
+public build they are locked behind the payment page)
 
 | # | Level | Par | Mechanic |
 |---|---|---|---|
@@ -400,13 +446,13 @@ src/                  game source (four parts, concatenated by build.sh)
   ss_part1.html       markup + CSS (HUD, panels, flat touch buttons, layout editor bar)
   ss_part2.js         constants, synth audio, input, levels manifest slot
   ss_part3.js         physics, shadows, collisions, recording
-  ss_part4.js         rendering, panels, save system, main loop, touch-layout editor
+  ss_part4.js         rendering, panels, save system, main loop, touch-layout editor, server levels, ProPlay, payment page
   levels/             per-level components + manifest (see above)
 scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html (PRIVATE=1: + series 2 data -> dist/shadow-step-private.html)
   build_apk.sh        full APK build (compile/dex/package/align/sign; PRIVATE=1 -> dist/shadow-step-private.apk)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    95-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    113-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)
@@ -435,7 +481,8 @@ identical icon everywhere.
 
 In short: never edit `dist/` directly (fix the source and rebuild); never
 change physics without consciously updating the tests; UI icons stay inline
-SVG; the visual style stays flat and strictly minimal — pure black
+SVG (the payment QR code is the one embedded bitmap, a data URI); the visual
+style stays flat and strictly minimal — pure black
 backgrounds, fully opaque black menus (only in-game overlays like the HUD,
 touch buttons and hints are transparent), monochrome art (white/grays) with a
 single red accent used only where distinction is essential (spikes, deaths,

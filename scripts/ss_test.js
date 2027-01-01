@@ -304,8 +304,10 @@
     return ok&&G.state==='title'&&document.getElementById('titleScreen').classList.contains('show')&&Math.abs(tb('tLeft').w-DEF.tLeft.w)<.5;});
   if(!wasTouch){touchUI.classList.remove('on');fit();} lsSet('tlayout',null);layoutCur=null;applyLayout();
 
-  // --- series 2 levels are server levels: a click loads the data from the server database — it arrives
-  //     AES-GCM encrypted and is cached exactly as received, under a key the server hands out at run time and never stores ---
+  // --- series 2 stages are locked in the public build: their cards carry a lock and a click opens the payment page (the
+  //     price, the two copyable addresses and the QR of the wallet, the payment status) and requests nothing. The data path of
+  //     an unlocked stage (lvStart) stays: the level arrives AES-GCM encrypted and is cached exactly as received, under a key
+  //     the server hands out at run time and never stores ---
   const AT=async(name,fn)=>{try{R.push(((await fn())?'PASS':'FAIL')+' '+name)}catch(e){R.push('ERR '+name+': '+e.message)}}; // a test that awaits native crypto
   const until=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(r=>setTimeout(r,5));return f();};
   const S2D={hint:'server-only hint',maxEcho:2,echoEvery:4,freeRec:false,lethalEcho:true,needGems:0,par:45,spawn:[70,641],exit:[1210,610],p:[[0,660,1280,60]]};
@@ -320,9 +322,49 @@
     return {calls,done:()=>{window.fetch=real;SS_API=api;lvKeyP=null;}};};
   const card0=()=>[...document.querySelectorAll('#stageGrid .lvCard')][0];
   const inLevel10=()=>G.state==='play'&&G.lv===10;
-  await AT('server-level-loads-from-server-on-click',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2REC);try{
-    card0().dispatchEvent(new Event('click'));
-    const asked=G.state==='title'&&G.lv===0&&document.getElementById('lvStatus').textContent==='LOADING\u2026';
+  const payShown=()=>document.getElementById('payPanel').classList.contains('show');
+  const ADDR='0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1',TOKEN='0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'; // the recipient wallet, the USDC token contract on Polygon
+  T('locked-stage-cards-carry-a-lock',()=>{stub();showLevels(1); // only the stub is locked here: the other stages carry the database data of this suite
+    const locks=[...document.querySelectorAll('#stageGrid .lvCard')].map(c=>!!c.querySelector('.lock svg')&&c.classList.contains('locked'));
+    showLevels(0);const free=[...document.querySelectorAll('#stageGrid .lvCard')].some(c=>c.querySelector('.lock'));showTitle();
+    return locks[0]&&locks.slice(1).every(l=>!l)&&!free;});
+  T('payment-page-shows-price-network-addresses-rules',()=>{stub();showPay(10);const p=document.getElementById('payPanel'),txt=p.textContent,
+    btn=[...p.querySelectorAll('#payLines [data-copy]')];
+    const ok=payShown()&&G.state==='title'&&document.getElementById('payTitle').textContent==='UNLOCK LEVEL 11'&&
+      document.getElementById('payTag').textContent==='Pendulum Pass \u00b7 Deeper Shadows'&&
+      p.querySelector('.payAmount').textContent==='2 USDC'&&p.querySelector('.payNet').textContent==='ON POLYGON'&&
+      btn.length===2&&btn[0].dataset.copy===ADDR&&btn[1].dataset.copy===TOKEN&&
+      btn[0].previousElementSibling.textContent===ADDR&&btn[1].previousElementSibling.textContent===TOKEN&&
+      /confirmed in 5 blocks/i.test(txt)&&/open the game online and the lock opens/i.test(txt)&&
+      p.querySelector('.payState').textContent.trim()==='WAITING FOR PAYMENT'&&
+      p.querySelector('#payQr').src.startsWith('data:image/png;base64,');showTitle();return ok;});
+  await AT('payment-qr-is-an-image',async()=>{const q=document.getElementById('payQr');return q.naturalWidth>0&&q.naturalWidth===q.naturalHeight;});
+  await AT('payment-copy-buttons-copy-both-addresses',async()=>{stub();showPay(10);let got=''; // a clipboard API as a page served over https has one
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{got=t;return Promise.resolve()}},configurable:true});
+    try{const b=[...document.querySelectorAll('#payLines [data-copy]')];b[0].dispatchEvent(new Event('click',{bubbles:true}));
+      const a=await until(()=>b[0].textContent==='COPIED')&&got===ADDR;
+      b[1].dispatchEvent(new Event('click',{bubbles:true}));const t=await until(()=>b[1].textContent==='COPIED')&&got===TOKEN;return a&&t;}
+    finally{delete navigator.clipboard;showTitle();}});
+  await AT('payment-copy-falls-back-to-selection',async()=>{stub();showPay(10);let got=''; // no clipboard API (a WebView): a hidden field + execCommand
+    Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});
+    document.execCommand=c=>{const ta=document.querySelector('textarea');got=ta&&ta.value;return c==='copy'&&!!got;};
+    try{const b=document.querySelector('#payLines [data-copy]');b.dispatchEvent(new Event('click',{bubbles:true}));
+      const ok=await until(()=>b.textContent==='COPIED')&&got===ADDR&&!document.querySelector('textarea');return ok;}
+    finally{delete navigator.clipboard;delete document.execCommand;showTitle();}});
+  T('payment-back-returns-to-the-stage-list',()=>{stub();showPay(12);document.getElementById('btnPayBack').dispatchEvent(new Event('click'));
+    const ok=!payShown()&&document.getElementById('levelsPanel').classList.contains('show')&&
+      document.getElementById('levelsTitle').textContent==='LEVELS 11-20 \u00b7 DEEPER SHADOWS'&&G.state==='title';showTitle();return ok;});
+  T('unlocked-stage-starts-at-once-without-a-lock',()=>{Object.assign(LEVELS[10],S2D);showLevels(1); // data in the build (the private editions embed it): no lock, no payment page
+    const bare=!card0().querySelector('.lock');card0().dispatchEvent(new Event('click'));const ok=bare&&inLevel10()&&!payShown();showTitle();return ok;});
+  await AT('locked-stage-click-opens-the-payment-page',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2REC);try{
+    card0().dispatchEvent(new Event('click'));await new Promise(r=>setTimeout(r,30)); // any request would have been made by now
+    return payShown()&&!document.getElementById('levelsPanel').classList.contains('show')&&G.state==='title'&&G.lv===0&&
+      LEVELS[10].spawn===undefined&&document.getElementById('lvStatus').textContent===''&&m.calls.length===0&&!lvCache()[10];}finally{m.done();showTitle();}});
+  await AT('next-level-locked-opens-the-payment-page',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2REC);try{
+    startLevel(9);nextLevel();await new Promise(r=>setTimeout(r,30));
+    return payShown()&&!inLevel10()&&LEVELS[10].spawn===undefined&&m.calls.length===0;}finally{m.done();showTitle();}});
+  await AT('unlocked-server-level-loads-and-starts',async()=>{stub();lsSet('lv2',{});showLevels(1);const m=mockLv(KEY,S2REC);try{
+    lvStart(10);const asked=document.getElementById('lvStatus').textContent==='LOADING\u2026';
     const playing=await until(inLevel10),cached=await until(()=>lvCache()[10]);
     return asked&&playing&&LEVELS[10].spawn[0]===70&&LEVELS[10].par===45&&document.getElementById('lvStatus').textContent===''&&
       m.calls.length===2&&m.calls.some(c=>c[0]==='https://ss.example/api/level/11')&&!!cached;}finally{m.done();showTitle();}});
@@ -342,17 +384,19 @@
       !!(await until(()=>lvCache()[10]&&lvCache()[10].ct!==old.ct));}finally{m.done();showTitle();}});
   await AT('server-level-unavailable-keeps-the-stage-list',async()=>{stub();lsSet('lv2',{});showLevels(1);const real=window.fetch,api=SS_API;SS_API='https://ss.example';
     window.fetch=()=>Promise.resolve({ok:false});try{
-    card0().dispatchEvent(new Event('click'));await until(()=>document.getElementById('lvStatus').textContent.includes('UNAVAILABLE'));
-    return G.state==='title'&&document.getElementById('levelsPanel').classList.contains('show')&&LEVELS[10].spawn===undefined;}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
-  await AT('next-level-loads-a-server-level',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2REC);try{
-    startLevel(9);nextLevel();
-    return !!(await until(inLevel10))&&LEVELS[10].spawn[0]===70;}finally{m.done();showTitle();}});
+      lvStart(10);await until(()=>document.getElementById('lvStatus').textContent.includes('UNAVAILABLE'));
+      return G.state==='title'&&document.getElementById('levelsPanel').classList.contains('show')&&LEVELS[10].spawn===undefined;}finally{window.fetch=real;SS_API=api;lvKeyP=null;showTitle();}});
   await AT('server-level-without-web-crypto-requests-nothing-in-plain',async()=>{stub();lsSet('lv2',{});const m=mockLv(KEY,S2REC),sub=crypto.subtle; // no AES-GCM: no request at all — the data is never asked for in plain text
     Object.defineProperty(window.crypto,'subtle',{value:undefined,configurable:true});try{
       const ok=await lvLoad(10);
       return ok===false&&LEVELS[10].spawn===undefined&&m.calls.length===0&&!lvCache()[10];}
     finally{Object.defineProperty(window.crypto,'subtle',{value:sub,configurable:true});m.done();showTitle();}});
   lsSet('lv2',{});lvKeyP=null;
+
+  // --- ProPlay: a copy without a server address is told so — the internet is not the problem ---
+  T('proplay-without-a-server-address-says-so',()=>{const real=apiBase;apiBase=()=>'';try{showPro();const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun');
+    i.value=ADDR;ppRun();const e=document.getElementById('ppErr'),shown=e.classList.contains('show'),t=e.textContent;ppErr('');i.value='';showTitle();
+    return shown&&/no ProPlay server/.test(t)&&!/internet/i.test(t)&&!b.disabled&&b.textContent==='RUN';}finally{apiBase=real;}});
 
   return R.join('\n');
 })()

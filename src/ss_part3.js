@@ -47,7 +47,7 @@ function startLevelKeep(i,keepDeaths){
   SFX.btn(); updateHUD();
 }
 function nextLevel(){
-  if(G.lv+1<LEVELS.length)openLevel(G.lv+1); // a server level (series 2) loads its data first
+  if(G.lv+1<LEVELS.length)openLevel(G.lv+1); // a locked stage (series 2 in the public build) opens the payment page first
   else {G.state='title';showTitle();}
 }
 

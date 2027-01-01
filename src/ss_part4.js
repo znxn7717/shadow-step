@@ -281,14 +281,15 @@ function showLevels(si){
   buildGrid(si);
   showPanel('levelsPanel');
 }
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'; // a locked stage
 function buildGrid(si){
   const grid=document.getElementById('stageGrid'),done=lsGet('done',{});
   grid.innerHTML='';
   const {a,b}=seriesRange(si||0);
   for(let i=a;i<b;i++){
-    const d=document.createElement('div');
-    d.className='lvCard'+(done[i]?' done':'');
-    d.innerHTML='<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
+    const d=document.createElement('div'),lock=!lvLoaded(i); // a locked stage (series 2 in the public build): the lock above its number
+    d.className='lvCard'+(done[i]?' done':'')+(lock?' locked':'');
+    d.innerHTML=(lock?'<div class="lock">'+LOCK+'</div>':'')+'<div class="n">'+faNum(i+1)+'</div><div class="t">'+LEVELS[i].name+'</div>'+
       '<div class="b">'+(typeof G.scores[i]==='number'?scoreChip(G.scores[i]):'')+'</div>';
     d.onclick=()=>{ac();openLevel(i)};
     grid.appendChild(d);
@@ -485,11 +486,12 @@ for(const id of LAY_IDS){
 }
 
 /* ---------- server levels: series 2 keeps its data and build formula out of the public files ---------- */
-/* A series 2 level file carries the level's name only (the stage card shows it). Clicking the stage loads
-   the level's data from the server database (GET /api/level/<n>) into LEVELS[i] for this session. The data
-   arrives AES-GCM encrypted and is cached exactly as received (ss_lv2): the key is handed out by the server at
-   run time (GET /api/levels/key) and stays in memory, so neither the cache nor a captured answer alone can
-   ever rebuild a level — the data is never requested, received or written in plain text. */
+/* A series 2 level file carries the level's name only (the stage card shows it). lvStart() loads the data of an unlocked
+   stage from the server database (GET /api/level/<n>) into LEVELS[i] for this session. The data arrives AES-GCM encrypted
+   and is cached exactly as received (ss_lv2): the key is handed out by the server at run time (GET /api/levels/key) and
+   stays in memory, so neither the cache nor a captured answer alone can ever rebuild a level — the data is never
+   requested, received or written in plain text. In the public build every series 2 stage is locked (see the payment page):
+   a click opens that page, and lvStart() is the path the stage takes once the server confirms the payment. */
 let lvKeyP=null; // this session's cache key (a promise of raw bytes); null = not requested (or to be requested again)
 function lvKey(){ // a failed request is forgotten, so the next stage asks again
   if(!lvKeyP){
@@ -527,10 +529,13 @@ function lvLoad(i){ // resolves true once LEVELS[i] carries its data, false when
 let lvWant=0; // the stage asked for last: an older, slower load must not start its level afterwards
 function lvStatus(s){document.getElementById('lvStatus').textContent=s;}
 function lvFail(i){showLevels(Math.floor(i/SERIES));lvStatus('LEVEL '+faNum(i+1)+': DATA UNAVAILABLE \u2014 CHECK YOUR INTERNET CONNECTION');}
-function openLevel(i){ // starts level i; a server level (series 2) loads its data from the server first
-  if(lvLoaded(i)){startLevel(i);return;}
+function lvStart(i){ // an unlocked server level: its data loads (cache, then server) and the level starts
   const w=++lvWant;lvStatus('LOADING\u2026');
   lvLoad(i).then(ok=>{if(w!==lvWant)return;if(ok){lvStatus('');startLevel(i);}else lvFail(i);});
+}
+function openLevel(i){ // starts level i: with its data at once (the private editions embed it); a locked stage opens the payment page instead
+  if(lvLoaded(i)){startLevel(i);return;}
+  showPay(i);
 }
 
 /* ---------- ProPlay: promote the game and earn ---------- */
@@ -568,7 +573,7 @@ function ppRun(){
   const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
   if(ppBusy)return;
   if(!ppValid(a)){ppErr('That is not a valid EVM address \u2014 check it and try again.');return;}
-  if(!apiBase()){ppErr('Check your internet connection');return;}
+  if(!apiBase()){ppErr('This copy of the game has no ProPlay server \u2014 use the official web or Android version.');return;} // no server address is built into this copy (a local file without SS_API): the internet is not the problem
   const done=()=>{ppBusy=false;b.disabled=false;b.textContent='RUN';};
   ppErr('');ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
   const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:a})};
@@ -581,6 +586,29 @@ function ppRun(){
       done();SFX.win();},
       e=>{done();ppErr(/invalid/i.test(e)?'That is not a valid EVM address \u2014 check it and try again.':
         /too many/i.test(e)?'Too many builds in a row \u2014 try again in a minute.':'The server could not build your versions \u2014 try again in a moment.');});
+}
+
+/* ---------- payment page: a locked stage opens it ---------- */
+/* Every series 2 stage of the public build is locked: its card carries a lock and a click opens this page — the price,
+   the recipient wallet and the USDC token contract (each copyable) and the QR of the wallet, plus the payment status.
+   The server-side payment check is not built yet: the page shows the payment, it verifies none (lvStart() is the path
+   an unlocked stage takes). */
+const PAY={to:'0x05120b2bF9a11AadBd0267466Eb41E874A8E4be1',token:'0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'}; // the recipient wallet, the USDC token contract on Polygon
+let payLv=0; // the locked stage the page was opened for
+function payLines(){ // the two addresses: label, address, and the copy button beside them
+  document.getElementById('payLines').innerHTML=[['SEND TO',PAY.to],['TOKEN CONTRACT',PAY.token]].map(l=>
+    '<div class="payLine"><div class="ppLbl">'+l[0]+'</div><span>'+l[1]+'</span><button class="btnTiny" data-copy="'+l[1]+'">COPY</button></div>').join('');
+}
+function copyText(t){ // the clipboard API where the page may use it, the selection fallback elsewhere (a WebView)
+  const sel=()=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:-100px;opacity:0';
+    document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);return ok;};
+  return navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>sel()):Promise.resolve(sel());
+}
+function showPay(i){
+  payLv=i;G.state='title';SFX.btn();
+  document.getElementById('payTitle').textContent='UNLOCK LEVEL '+faNum(i+1);
+  document.getElementById('payTag').textContent=LEVELS[i].name+' \u00b7 '+seriesName(Math.floor(i/SERIES));
+  showPanel('payPanel');
 }
 
 /* ---------- stage fitting ---------- */
@@ -635,6 +663,13 @@ document.getElementById('btnProBack').onclick=()=>{SFX.btn();showTitle();};
 document.getElementById('btnProRun').onclick=()=>{ac();ppRun();};
 document.getElementById('ppAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ppRun();}});
 document.getElementById('ppAddr').addEventListener('input',()=>ppErr(''));
+/* payment page */
+payLines();
+document.getElementById('btnPayBack').onclick=()=>{SFX.btn();showLevels(Math.floor(payLv/SERIES));}; // back to the stage list the click came from
+document.getElementById('payLines').addEventListener('click',e=>{ // a copy button reads COPIED for a moment
+  const b=e.target.closest('[data-copy]');if(!b)return;
+  copyText(b.dataset.copy).then(ok=>{if(!ok)return;clearTimeout(b._t);b.textContent='COPIED';b._t=setTimeout(()=>{b.textContent='COPY'},1400);});
+});
 
 syncMuteBtns();
 showTitle();
