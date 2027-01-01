@@ -85,7 +85,7 @@ scripts/build_apk.sh             # -> dist/shadow-step.apk
 PRIVATE=1 scripts/build.sh       # -> dist/shadow-step-private.html
 PRIVATE=1 scripts/build_apk.sh   # -> dist/shadow-step-private.apk
 
-# gameplay regression suite (114 cases, headless browser; reads the series 2 levels
+# gameplay regression suite (119 cases, headless browser; reads the series 2 levels
 # from server/shadowstep.sqlite and decrypts them with DB_CRYPTOGRAPHY_KEY, so python3 with
 # the packages of server/requirements.txt is needed too)
 scripts/run_web_tests.sh
@@ -180,7 +180,9 @@ The title menu shows **one card per 10-stage series** — the series
 **latest total score** — so more series can be added later without
 crowding the menu. Names live in `SERIES_NAMES` in
 `src/levels/levels_manifest.js` (one entry per 10-stage series, in
-order; a series without a name falls back to the plain range). Clicking
+order; a series without a name falls back to the plain range); `SERIES_TAGS`
+beside it puts a line in the same font right under a series' name — series 1,
+the free one, shows `(Free)`. Clicking
 the card opens that series' **stage list** in its own page, titled
 `LEVELS 1-10 · FIRST STEPS`: each completed stage card shows the
 stage's latest standing score (trophy icon, red when negative)
@@ -259,7 +261,7 @@ environment variables. In the container `/app` is the image's copy of `server/`
 there: records and builds land in the repo's own files on the host and survive a
 rebuild. After a `git pull` or checkout that rewrote the database file, run
 `docker compose up -d --build --force-recreate` so the container reads the new
-file. The game uses eight client endpoints, each behind the
+file. The game uses ten client endpoints, each behind the
 optional `X-API-Key` (`API_KEY` in `.env`):
 
 **Changing `DB_CRYPTOGRAPHY_KEY`:** put the new key into the root `.env` (the
@@ -279,6 +281,8 @@ cases.
 | `GET /api/level/{n}` | level `n`'s data and build formula (series 2) from the `levels` table, AES-256-GCM encrypted under the key of `GET /api/levels/key` — `{id, iv, ct}`, never plain text; 404 for a level the database does not hold. Only an unlocked stage asks for it (see [Payment page](#payment-page-locked-stages)) — the public build has none yet |
 | `GET /api/levels/key` | the AES-256-GCM key the game encrypts its level cache with (asked for together with the level above) |
 | `POST /api/proplay/run` with `{address}` | register the promoter's EVM wallet (EIP-55: mixed-case input must carry its checksum), write its build folder `builds/<address>/` and answer `{address, balance}`; one build a minute per address (422 `invalid EVM address`, 429 `too many builds`) |
+| `POST /api/proplay/visit` with `{device, address}` | a promoter's build reports its device at start and every minute while open: the device counts as a **referral** of that promoter and as **online** for 120 s after each report (422 `invalid device id`, `invalid EVM address`) |
+| `GET /api/proplay/stats/{address}` | the record of that address: `{address, balance, share, referrals, online, purchased}` (zeros and `share` 50 for an address that never ran) — what the ProPlay page shows instead of the balance alone |
 | `GET /api/proplay/file/{address}/web` | that promoter's web build, from `builds/<address>/shadow-step.html`: the public `dist/shadow-step.html` with the address embedded as `SS_REFERRER` (a folder that is missing, or older than `dist/`, is rebuilt on demand) |
 | `GET /api/proplay/file/{address}/apk` | the public `dist/shadow-step.apk` as is, from `builds/<address>/` — a personalized APK would have to be re-signed, which the server image has no toolchain for |
 
@@ -293,13 +297,43 @@ fail to decrypt and are fetched again.
 **ProPlay** (the promoter program of the title, `src/ss_part4.js`) uses the
 `promoters` table of the same database: `address` (EIP-55 form — the referral
 code of that promoter's builds), `balance` (micro-USDC), `built_at` (server
-time of the last RUN), `updated_at`. A promoter presses RUN with an EVM wallet
+time of the last RUN), `share` (the promoter's percent of a purchase made
+inside its build — 50 by default, the owner may raise it per promoter by
+editing the row), `purchased` (micro-USDC the promoter earned from its
+referrals' purchases so far = paid out + balance: a purchase counts once it has
+reached the full price — a surplus stays the owner's, a shortfall waits for the
+rest — and the share is taken of that price alone), `proxy` (the promoter's
+payment proxy address: the address of the key `keccak(WALLET_PRIVATE_KEY ":"
+address)`, so the owner can always derive that key again and collect the
+payments made inside that promoter's build; `''` while `WALLET_PRIVATE_KEY`
+— the deposit wallet's key, kept in `.env` only, never in `env.example` — is
+not set), `updated_at`. The `referrals` table holds one row per device that
+opened a promoter's build: `device_id` (the game's `ss_tdev` id),
+`address` (the promoter whose build it opened last), `first_seen`,
+`last_seen`. A promoter presses RUN with an EVM wallet
 address, `POST /api/proplay/run` registers it and writes the promoter's folder
 `server/builds/<address>/` — `shadow-step.html` with the address as
 `SS_REFERRER` and the public `shadow-step.apk` — and the page links the
-downloads, which the two `file` endpoints serve from that folder. Both builds
+downloads (`WEB VERSION (ZERO INSTALL)` with the HTML5 mark, `ANDROID (APK)`
+with the Android robot — inline SVG), which the two `file` endpoints serve
+from that folder. A promoter's web build reports its device (`POST /api/proplay/visit`) at start
+and every minute while open, so the public build (`SS_REFERRER` empty) and the
+APK — the public one, handed out as is — report nothing. The ProPlay page
+shows the record of the entered address (`GET /api/proplay/stats/{address}`,
+kept in the cache `ss_ppstats` for the next visit): balance, share, referrals,
+the ones online now and what it earned — under the downloads, explained by its
+third fact card `STATISTICS`. Both builds
 come from `dist/`, which `docker-compose.yml` mounts into the server read-only;
 the build folders are gitignored run-time files.
+
+**Database changes go into the file, never into code:** when a change needs a
+new table or column, the committed `server/shadowstep.sqlite` itself is changed
+(the columns added with `ALTER TABLE … ADD COLUMN`, a table created by the
+server's own models) and delivered — no migration function, script or start-up
+code is written for it, and the rows already in the file stay untouched.
+`create_all_tables()` still creates a table missing from an older copy of the
+file at start-up, but never a column: a copy with its own data needs the same
+`ALTER TABLE` statements, run by hand.
 
 ## Payment page (locked stages)
 
@@ -461,7 +495,7 @@ scripts/
   build.sh            concat parts + inject levels -> dist/shadow-step.html (PRIVATE=1: + series 2 data -> dist/shadow-step-private.html)
   build_apk.sh        full APK build (compile/dex/package/align/sign; PRIVATE=1 -> dist/shadow-step-private.apk)
   fetch_android_tools.sh   minimal Android toolchain download (run once)
-  run_web_tests.sh    114-case headless suite (agent-browser or any headless chrome)
+  run_web_tests.sh    119-case headless suite (agent-browser or any headless chrome)
   run_tests.js + ss_test.js   driver and the gameplay test cases
 android/
   app/                manifest, res/ (launcher icons, strings), src/ (MainActivity.java)

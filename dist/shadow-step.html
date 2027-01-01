@@ -207,7 +207,7 @@
     animation:ppIn .3s cubic-bezier(.2,1.5,.4,1) both;}
   .ppCard.inv,.ppFact.inv{background:#fff;border-color:#fff;color:#000;}
   .ppCard{text-align:center;}
-  /* the six cards appear one after another — same animation, the same 0.07 s apart: 01, 02, 03, the build box, MIN PAYOUT, AUTO PAYOUTS */
+  /* the seven cards appear one after another — same animation, the same 0.07 s apart: 01, 02, 03, the build box, MIN PAYOUT, AUTO PAYOUTS, STATISTICS */
   .ppCard:nth-child(2){animation-delay:.07s;}
   .ppCard:nth-child(3){animation-delay:.14s;}
   .ppCard svg{display:block;width:1.7em;height:1.7em;margin:.4em auto .35em;}
@@ -242,8 +242,8 @@
   .ppDl{display:inline-flex;align-items:center;gap:.4em;margin:.15em .4em .15em 0;padding:.4em 1.1em;border-radius:.7em;
     font-size:.95em;font-weight:700;text-decoration:none;} /* <a> styled like the buttons: the button rules only cover <button> */
   .ppDl:hover{background:rgba(255,255,255,.12);}
-  .ppDl svg{width:1em;height:1em;display:block;}
-  .ppBal{font-size:.85em;color:var(--dim);margin-top:.55em;}
+  .ppDl svg{width:1.15em;height:1.15em;display:block;}
+  .ppBal{display:flex;flex-wrap:wrap;gap:.3em 1.4em;font-size:.85em;color:var(--dim);margin-top:.55em;} /* the record of the wallet: one span per figure */
   .ppBal b{color:#fff;font-size:1.2em;}
   .ppBack{text-align:center;}
   .tok{display:inline-block;width:1em;height:1em;vertical-align:-.15em;background:url("data:image/png;base64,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") center/contain no-repeat;} /* the USDC-on-Polygon token logo (the second embedded bitmap, a data URI), beside the token name */
@@ -476,6 +476,7 @@
       <div class="ppFacts">
         <div class="ppFact inv"><b>MIN PAYOUT &#183; 2 USDC</b><span>Keeps self-referrals from becoming a 50% discount on your own purchases</span></div>
         <div class="ppFact"><b>AUTO PAYOUTS</b><span>Every UTC day your balance settles to your wallet, automatically</span></div>
+        <div class="ppFact inv"><b>STATISTICS</b><span>Enter your address to see your record: your balance, your share, your referrals, how many are online now and total earned</span></div>
       </div>
       <div class="ppBack"><button class="btnSub" id="btnProBack">&#8592; BACK</button></div>
     </div>
@@ -783,6 +784,8 @@ const LEVEL_PACKS = {
 const LEVELS = [].concat(...Object.values(LEVEL_PACKS));
 /* Series titles, one per 10-stage series in order; unnamed series fall back to ranges. */
 const SERIES_NAMES = ['First Steps', 'Deeper Shadows'];
+/* A line under the series name on its title card, in the same font ('' = none): series 1 is free. */
+const SERIES_TAGS = ['(Free)', ''];
 
 /* shadows are monochrome gray: one color, no variety (player stays white) */
 const ECHO_COLOR='#9a9a9a';
@@ -1369,7 +1372,7 @@ function buildPacks(){
     let all=true;for(let k=a;k<b;k++)if(!done[k])all=false;
     const d=document.createElement('div');
     d.className='packCard'+(all?' done':'');
-    d.innerHTML='<div class="n">'+(nm||faNum(a+1)+'-'+faNum(b))+'</div>'+
+    d.innerHTML='<div class="n">'+(nm||faNum(a+1)+'-'+faNum(b))+'</div>'+(SERIES_TAGS[si]?'<div class="n">'+SERIES_TAGS[si]+'</div>':'')+
       '<div class="t">SERIES '+faNum(si+1)+' · LEVELS '+faNum(a+1)+'-'+faNum(b)+'</div>'+
       '<div class="b">'+scoreChip(seriesScore(si))+'</div>';
     d.onclick=()=>{ac();showLevels(si)};
@@ -1644,33 +1647,47 @@ function openLevel(i){ // starts level i: with its data at once (the private edi
 /* ---------- ProPlay: promote the game and earn ---------- */
 /* A promoter enters an EVM wallet address and presses RUN: the server registers the address (it is the referral code of
    that promoter's personalized builds), builds the public web and Android versions with it embedded as SS_REFERRER, and
-   the page lists both downloads. The balance (micro-USDC) comes from the server for the saved wallet (ss_ppaddr). */
-const PP_RE=/^0x[0-9a-fA-F]{40}$/, PP_DL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
+   the page lists both downloads. A promoter's build reports its device to the server while it is open — a referral of
+   that promoter, online as long as it keeps reporting — and the record of the saved wallet (ss_ppaddr), kept for the
+   next visit in ss_ppstats, comes from the server: balance, share, referrals, the ones online now, what it earned. */
+const PP_RE=/^0x[0-9a-fA-F]{40}$/,
+  PP_WEB='<svg viewBox="0 0 32 32"><path fill="#e44f26" d="M5.902 27.201L3.655 2h24.69l-2.25 25.197L15.985 30z"/><path fill="#f1662a" d="m16 27.858l8.17-2.265l1.922-21.532H16z"/><path fill="#ebebeb" d="M16 13.407h-4.09l-.282-3.165H16V7.151H8.25l.074.83l.759 8.517H16zm0 8.027l-.014.004l-3.442-.929l-.22-2.465H9.221l.433 4.852l6.332 1.758l.014-.004z"/><path fill="#fff" d="M15.989 13.407v3.091h3.806l-.358 4.009l-3.448.93v3.216l6.337-1.757l.046-.522l.726-8.137s.076-.83zm0-6.256v3.091h7.466l.062-.694l.141-1.567l.074-.83z"/></svg>',
+  PP_APK='<svg viewBox="0 0 32 32"><rect width="4" height="10" x="2" y="12" fill="#8bc34a" rx="2"/><rect width="4" height="10" x="26" y="12" fill="#8bc34a" rx="2"/><path fill="#8bc34a" d="M8 12h16v12H8zm2 12h4v4a2 2 0 0 1-2 2a2 2 0 0 1-2-2zm8 0h4v4a2 2 0 0 1-2 2a2 2 0 0 1-2-2zm3.545-19.759l2.12-2.12A1 1 0 0 0 22.251.707l-2.326 2.326a7.97 7.97 0 0 0-7.85 0L9.75.707a1 1 0 1 0-1.414 1.414l2.12 2.12A7.97 7.97 0 0 0 8 10h16a7.97 7.97 0 0 0-2.455-5.759M14 8h-2V6h2Zm6 0h-2V6h2Z"/></svg>'; // the brand marks of the two downloads: HTML5 and Android
 let ppBusy=false; // a build request is in flight
 const ppAddr=()=>lsGet('ppaddr','');
 const ppValid=a=>PP_RE.test(a); // the server also checks the EIP-55 checksum of mixed-case input
 const ppUsd=m=>(Math.floor((Number(m)||0)/1e4)/100).toFixed(2); // micro-USDC as 2 decimals, never rounded up past the real figure
-function ppBal(m){ // the balance shown on the ProPlay page (kept in the cache for the next visit)
-  lsSet('ppbal',m);
-  const el=document.getElementById('ppBal2');if(el)el.textContent=ppUsd(m);
+function ppVisit(){ // a promoter's build reports its device — a referral of that promoter — now and every minute while open
+  apiFetch('/api/proplay/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:layoutDev(),address:SS_REFERRER})});
+}
+if(SS_REFERRER){ppVisit();setInterval(ppVisit,60000);} // the public build ('') has no promoter to report to
+function ppStatLines(s){ // the record of a wallet: its amounts (micro-USDC) as USDC, the rest as they are
+  return [['BALANCE',ppUsd(s.balance)+' USDC'],['SHARE',(s.share||0)+'%'],['REFERRALS',s.referrals||0],['ONLINE NOW',s.online||0],['EARNED',ppUsd(s.purchased)+' USDC']]
+    .map(x=>'<span>'+x[0]+' <b>'+x[1]+'</b></span>').join('');
+}
+function ppStats(a){ // the record of the address from the server, in place of the balance alone
+  if(!ppValid(a))return;
+  apiFetch('/api/proplay/stats/'+a).then(r=>{
+    if(!r||typeof r.referrals!=='number')return;lsSet('ppstats',r);
+    const el=document.getElementById('ppStats');if(el)el.innerHTML=ppStatLines(r);});
 }
 function ppErr(s){ // '' clears it
   const e=document.getElementById('ppErr');e.textContent=s;e.classList.toggle('show',!!s);
   document.getElementById('ppAddr').classList.toggle('bad',!!s);
 }
-function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand)
+function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand) and its record
   const box=document.getElementById('ppLinks');
   if(!ppValid(a)){box.classList.remove('show');box.innerHTML='';return;}
   const base=apiBase()+'/api/proplay/file/'+a+'/';
   box.innerHTML='<div class="ppLbl">YOUR BUILDS &#183; DOWNLOAD &amp; SHARE</div>'+
-    '<a class="btnSub ppDl" href="'+base+'web">'+PP_DL+'WEB VERSION</a>'+
-    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_DL+'ANDROID APK</a>'+
-    '<div class="ppBal">BALANCE <b id="ppBal2">'+ppUsd(lsGet('ppbal',0))+'</b> USDC</div>';
+    '<a class="btnSub ppDl" href="'+base+'web">'+PP_WEB+'WEB VERSION (ZERO INSTALL)</a>'+
+    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_APK+'ANDROID (APK)</a>'+
+    '<div class="ppBal" id="ppStats">'+ppStatLines(lsGet('ppstats',{})||{})+'</div>';
   box.classList.add('show');
 }
 function showPro(){
   G.state='title';showPanel('proPanel');SFX.btn();
-  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);
+  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);ppStats(a);
 }
 function ppRun(){
   const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
@@ -1678,14 +1695,14 @@ function ppRun(){
   if(!ppValid(a)){ppErr('That is not a valid EVM address \u2014 check it and try again.');return;}
   if(!apiBase()){ppErr('This copy of the game has no ProPlay server \u2014 use the official web or Android version.');return;} // no server address is built into this copy (a local file without SS_API): the internet is not the problem
   const done=()=>{ppBusy=false;b.disabled=false;b.textContent='RUN';};
-  ppErr('');ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
+  ppErr('');ppStats(a);ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
   const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:a})};
   if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
   fetch(apiBase()+'/api/proplay/run',o) // unlike apiFetch: the server's reason for a refusal is shown
     .then(r=>r.json().then(d=>{if(r.ok)return d;throw d&&typeof d.detail==='string'?d.detail:'error';}))
     .then(r=>{
       if(typeof r.address!=='string'||!ppValid(r.address)){done();ppErr('The server could not build your versions \u2014 try again in a moment.');return;}
-      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);if(typeof r.balance==='number')ppBal(r.balance);
+      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);
       done();SFX.win();},
       e=>{done();ppErr(/invalid/i.test(e)?'That is not a valid EVM address \u2014 check it and try again.':
         /too many/i.test(e)?'Too many builds in a row \u2014 try again in a minute.':'The server could not build your versions \u2014 try again in a moment.');});

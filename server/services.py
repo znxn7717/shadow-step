@@ -4,6 +4,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
 from fastapi import HTTPException
+from eth_account import Account
 from functools import cache
 from pathlib import Path
 import hashlib
@@ -18,6 +19,10 @@ LEVEL_CACHE_KEY = base64.b64encode(hashlib.sha256((secrets.token_urlsafe(32)).en
 # docker-compose mounts server/builds here: one folder per promoter, named by its address
 PP_DIR = Path('builds')
 
+# ProPlay: a promoter's percent of a completed purchase (the owner may raise it per promoter) and how long (s) a device
+# that opened a promoter's build counts as online — the build reports itself every minute while open
+PP_SHARE, PP_ONLINE = 50, 120
+
 # DB_CRYPTOGRAPHY_KEY (any password; the env files at the repo root, .env winning over env.example) is the key the series 2
 # level data of the levels table is encrypted with: AES-256-GCM, one random 96-bit iv per record,
 # stored as base64(iv + ciphertext). Plain SQLite holds every other table and column as is.
@@ -29,11 +34,11 @@ def _key():
     return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=_SALT, iterations=_ITERATIONS).derive(
         os.environ["DB_CRYPTOGRAPHY_KEY"].encode())
 
-def encrypt(plain: str) -> str:
+def encrypt(plain: str):
     iv = os.urandom(12)
     return base64.b64encode(iv + AESGCM(_key()).encrypt(iv, plain.encode(), None)).decode()
 
-def decrypt(token: str) -> str:
+def decrypt(token: str):
     raw = base64.b64decode(token)
     return AESGCM(_key()).decrypt(raw[:12], raw[12:], None).decode()
 
@@ -58,6 +63,13 @@ def pp_addr(a: str):
         raise HTTPException(status_code=422, detail='invalid EVM address')
     return to_checksum_address(a)
 
+def pp_proxy(a: str):
+    """the payment proxy address of a promoter: the address of the key keccak(WALLET_PRIVATE_KEY ':' address), so the owner
+    can always derive that key again and collect the payments; '' when WALLET_PRIVATE_KEY (the deposit wallet's key, kept
+    in .env only) is not set"""
+    k = os.environ.get("WALLET_PRIVATE_KEY", "")
+    return Account.from_key(keccak(text=f"{k}:{a}")).address if k else ""
+
 def pp_file(name):
     """a public build; 503 when the server has none"""
     try:
@@ -72,7 +84,7 @@ def pp_write(d: Path, name: str, data: bytes):
     tmp.write_bytes(data)
     os.replace(tmp, d / name)
 
-def pp_build(a: str) -> Path:
+def pp_build(a: str):
     """write the promoter's folder builds/<address>/ and return it: shadow-step.html — the public one with the address
     as SS_REFERRER — and the public shadow-step.apk as is"""
     html = pp_file('shadow-step.html').decode()
@@ -87,7 +99,7 @@ def pp_build(a: str) -> Path:
         raise HTTPException(status_code=503, detail='builds unavailable')
     return d
 
-def pp_serve(a: str, name: str) -> bytes:
+def pp_serve(a: str, name: str):
     """a promoter's build from its folder; a folder never built, or one older than the public build it is made of, is rebuilt on the spot"""
     p = PP_DIR / a / name
     try:

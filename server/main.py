@@ -1,11 +1,11 @@
 # server/main.py
-from services import LEVEL_CACHE_KEY, pp_addr, pp_build, pp_serve
+from services import LEVEL_CACHE_KEY, PP_ONLINE, PP_SHARE, pp_addr, pp_build, pp_proxy, pp_serve
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import Depends, FastAPI, HTTPException, Response
+from models import Layout, Level, Promoter, Referral
 from fastapi.middleware.cors import CORSMiddleware
-from models import Layout, Level, Promoter
+from schemas import LayoutIn, PromoterIn, VisitIn
 from contextlib import asynccontextmanager
-from schemas import LayoutIn, PromoterIn
 from db import get_db, create_all_tables
 from sqlalchemy.orm import Session
 from eth_account import Account
@@ -101,8 +101,35 @@ def proplay_run(body: PromoterIn, db: Session = Depends(get_db)):
         row = Promoter(address=a)
         db.add(row)
     row.built_at = int(time.time())
+    row.proxy = pp_proxy(a)  # follows the wallet key in use
     db.commit()
     return {"address": a, "balance": row.balance}
+
+@app.post('/api/proplay/visit')
+def proplay_visit(body: VisitIn, db: Session = Depends(get_db)):
+    """A promoter's build reports its device while it is open: the device counts as a referral of that promoter and is
+    online as long as it keeps reporting; the build it opened last is the promoter it counts for."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,128}', body.device):
+        raise HTTPException(status_code=422, detail='invalid device id')
+    a, now = pp_addr(body.address), int(time.time())
+    row = db.query(Referral).filter(Referral.device_id == body.device).first()
+    if not row:
+        row = Referral(device_id=body.device, first_seen=now)
+        db.add(row)
+    row.address, row.last_seen = a, now
+    db.commit()
+    return {"ok": True}
+
+@app.get('/api/proplay/stats/{address}')
+def proplay_stats(address: str, db: Session = Depends(get_db)):
+    """The record of a promoter besides its balance: share (percent), referrals, the ones online now and what it earned from
+    their purchases so far (micro-USDC: paid out + balance) — zero for an address that never ran."""
+    a = pp_addr(address)
+    row = db.query(Promoter).filter(Promoter.address == a).first()
+    q = db.query(Referral).filter(Referral.address == a)
+    return {"address": a, "balance": row.balance if row else 0, "share": row.share if row else PP_SHARE,
+            "referrals": q.count(), "online": q.filter(Referral.last_seen > int(time.time()) - PP_ONLINE).count(),
+            "purchased": row.purchased if row else 0}
 
 @app.get('/api/proplay/file/{address}/web')
 def proplay_web(address: str):

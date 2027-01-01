@@ -407,6 +407,24 @@
     i.value=ADDR;ppRun();const e=document.getElementById('ppErr'),shown=e.classList.contains('show'),t=e.textContent;ppErr('');i.value='';showTitle();
     return shown&&/no ProPlay server/.test(t)&&!/internet/i.test(t)&&!b.disabled&&b.textContent==='RUN';}finally{apiBase=real;}});
 
+  // --- ProPlay: a promoter's build reports its device; the page shows the record of the address, not the balance alone ---
+  T('proplay-visit-reports-the-device-of-a-promoters-build',()=>{const ref=SS_REFERRER,m=mockApi({ok:true});try{SS_REFERRER=ADDR;ppVisit();const b=JSON.parse(m.calls[0][3]);
+    return m.calls.length===1&&m.calls[0][1]==='POST'&&m.calls[0][2]==='k1'&&String(m.calls[0][0]).endsWith('/api/proplay/visit')&&b.device===lsGet('tdev')&&b.address===ADDR;
+  }finally{SS_REFERRER=ref;m.done();}});
+  T('proplay-downloads-carry-the-brand-marks',()=>{const m=mockApi({});try{lsSet('ppaddr',ADDR);showPro();const l=[...document.querySelectorAll('#ppLinks .ppDl')];
+    return l.length===2&&l[0].textContent==='WEB VERSION (ZERO INSTALL)'&&l[1].textContent==='ANDROID (APK)'&&
+      !!l[0].querySelector('svg[viewBox="0 0 32 32"] [fill="#e44f26"]')&&!!l[1].querySelector('svg[viewBox="0 0 32 32"] [fill="#8bc34a"]');
+  }finally{m.done();lsSet('ppaddr','');showTitle();}});
+  T('proplay-stats-show-the-record-of-the-address',()=>{const m=mockApi({address:ADDR,balance:1e6,share:60,referrals:3,online:1,purchased:4e6});try{lsSet('ppaddr',ADDR);showPro();
+    const t=document.getElementById('ppStats').textContent;
+    return t.includes('BALANCE 1.00 USDC')&&t.includes('SHARE 60%')&&t.includes('REFERRALS 3')&&t.includes('ONLINE NOW 1')&&t.includes('EARNED 4.00 USDC')&&
+      String(m.calls[0][0]).endsWith('/api/proplay/stats/'+ADDR)&&lsGet('ppstats',{}).share===60;
+  }finally{m.done();lsSet('ppaddr','');lsSet('ppstats',{});showTitle();}});
+  T('proplay-statistics-card-is-the-third-fact',()=>{const f=[...document.querySelectorAll('#proPanel .ppFacts .ppFact')];
+    return f.length===3&&f[2].classList.contains('inv')&&f[2].querySelector('b').textContent==='STATISTICS'&&/Enter your address/.test(f[2].textContent);});
+  T('series-1-card-is-marked-free',()=>{buildPacks();const c=[...document.querySelectorAll('#packGrid .packCard')],n=c[0].querySelectorAll('.n');
+    return n.length===2&&n[0].textContent==='First Steps'&&n[1].textContent==='(Free)'&&c[1].querySelectorAll('.n').length===1;});
+
   // --- the token logo (the second embedded bitmap, a data URI) sits beside the token name on both pages ---
   T('token-logo-beside-the-token-name',()=>{const logo=el=>!!el&&/^url\("data:image\/png;base64,/.test(getComputedStyle(el).backgroundImage);
     return logo(document.querySelector('#payPanel .payAmount .tok'))&&logo(document.querySelector('#proPanel .ppHint .tok'));});

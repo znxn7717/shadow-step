@@ -14,3 +14,5 @@ const LEVEL_PACKS = {
 const LEVELS = [].concat(...Object.values(LEVEL_PACKS));
 /* Series titles, one per 10-stage series in order; unnamed series fall back to ranges. */
 const SERIES_NAMES = ['First Steps', 'Deeper Shadows'];
+/* A line under the series name on its title card, in the same font ('' = none): series 1 is free. */
+const SERIES_TAGS = ['(Free)', ''];

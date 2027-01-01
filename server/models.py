@@ -1,6 +1,6 @@
 # server/models.py
 from sqlalchemy import Column, DateTime, Integer, String, Text, TypeDecorator
-from services import decrypt, encrypt
+from services import PP_SHARE, decrypt, encrypt
 from sqlalchemy.sql import func
 from db import Base
 
@@ -30,11 +30,22 @@ class Layout(Base):
     ts = Column(Integer, nullable=False, default=0)            # device timestamp of the last change: the newer record wins
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-
 class Promoter(Base):
     __tablename__ = "promoters"
 
     address = Column(String, primary_key=True)             # EVM wallet address in EIP-55 form: the referral code of the promoter's personalized builds
     balance = Column(Integer, nullable=False, default=0)   # micro-USDC (1 USDC = 1e6), answered by POST /api/proplay/run
     built_at = Column(Integer, nullable=False, default=0)  # server time (epoch s) of the last RUN: one build per minute per address
+    share = Column(Integer, nullable=False, default=PP_SHARE)  # the promoter's percent of a purchase made inside its build; the owner may raise it per promoter
+    purchased = Column(Integer, nullable=False, default=0)  # micro-USDC earned from its referrals' purchases so far = paid out + balance: a purchase counts once it reaches
+                                                           # the full price (a surplus is the owner's, a shortfall waits) and the share is of that price alone
+    proxy = Column(String, nullable=False, default="")      # the promoter's payment proxy address (pp_proxy in services.py): payments inside its build are told apart by it
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+class Referral(Base):
+    __tablename__ = "referrals"
+
+    device_id = Column(String, primary_key=True)               # the id a device keeps in its game cache: one who opened a promoter's build
+    address = Column(String, nullable=False, index=True)       # the promoter whose build the device opened last
+    first_seen = Column(Integer, nullable=False, default=0)    # server time (epoch s) of its first report
+    last_seen = Column(Integer, nullable=False, default=0)     # server time (epoch s) of its latest report: online = reported within PP_ONLINE

@@ -266,7 +266,7 @@ function buildPacks(){
     let all=true;for(let k=a;k<b;k++)if(!done[k])all=false;
     const d=document.createElement('div');
     d.className='packCard'+(all?' done':'');
-    d.innerHTML='<div class="n">'+(nm||faNum(a+1)+'-'+faNum(b))+'</div>'+
+    d.innerHTML='<div class="n">'+(nm||faNum(a+1)+'-'+faNum(b))+'</div>'+(SERIES_TAGS[si]?'<div class="n">'+SERIES_TAGS[si]+'</div>':'')+
       '<div class="t">SERIES '+faNum(si+1)+' · LEVELS '+faNum(a+1)+'-'+faNum(b)+'</div>'+
       '<div class="b">'+scoreChip(seriesScore(si))+'</div>';
     d.onclick=()=>{ac();showLevels(si)};
@@ -541,33 +541,47 @@ function openLevel(i){ // starts level i: with its data at once (the private edi
 /* ---------- ProPlay: promote the game and earn ---------- */
 /* A promoter enters an EVM wallet address and presses RUN: the server registers the address (it is the referral code of
    that promoter's personalized builds), builds the public web and Android versions with it embedded as SS_REFERRER, and
-   the page lists both downloads. The balance (micro-USDC) comes from the server for the saved wallet (ss_ppaddr). */
-const PP_RE=/^0x[0-9a-fA-F]{40}$/, PP_DL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
+   the page lists both downloads. A promoter's build reports its device to the server while it is open — a referral of
+   that promoter, online as long as it keeps reporting — and the record of the saved wallet (ss_ppaddr), kept for the
+   next visit in ss_ppstats, comes from the server: balance, share, referrals, the ones online now, what it earned. */
+const PP_RE=/^0x[0-9a-fA-F]{40}$/,
+  PP_WEB='<svg viewBox="0 0 32 32"><path fill="#e44f26" d="M5.902 27.201L3.655 2h24.69l-2.25 25.197L15.985 30z"/><path fill="#f1662a" d="m16 27.858l8.17-2.265l1.922-21.532H16z"/><path fill="#ebebeb" d="M16 13.407h-4.09l-.282-3.165H16V7.151H8.25l.074.83l.759 8.517H16zm0 8.027l-.014.004l-3.442-.929l-.22-2.465H9.221l.433 4.852l6.332 1.758l.014-.004z"/><path fill="#fff" d="M15.989 13.407v3.091h3.806l-.358 4.009l-3.448.93v3.216l6.337-1.757l.046-.522l.726-8.137s.076-.83zm0-6.256v3.091h7.466l.062-.694l.141-1.567l.074-.83z"/></svg>',
+  PP_APK='<svg viewBox="0 0 32 32"><rect width="4" height="10" x="2" y="12" fill="#8bc34a" rx="2"/><rect width="4" height="10" x="26" y="12" fill="#8bc34a" rx="2"/><path fill="#8bc34a" d="M8 12h16v12H8zm2 12h4v4a2 2 0 0 1-2 2a2 2 0 0 1-2-2zm8 0h4v4a2 2 0 0 1-2 2a2 2 0 0 1-2-2zm3.545-19.759l2.12-2.12A1 1 0 0 0 22.251.707l-2.326 2.326a7.97 7.97 0 0 0-7.85 0L9.75.707a1 1 0 1 0-1.414 1.414l2.12 2.12A7.97 7.97 0 0 0 8 10h16a7.97 7.97 0 0 0-2.455-5.759M14 8h-2V6h2Zm6 0h-2V6h2Z"/></svg>'; // the brand marks of the two downloads: HTML5 and Android
 let ppBusy=false; // a build request is in flight
 const ppAddr=()=>lsGet('ppaddr','');
 const ppValid=a=>PP_RE.test(a); // the server also checks the EIP-55 checksum of mixed-case input
 const ppUsd=m=>(Math.floor((Number(m)||0)/1e4)/100).toFixed(2); // micro-USDC as 2 decimals, never rounded up past the real figure
-function ppBal(m){ // the balance shown on the ProPlay page (kept in the cache for the next visit)
-  lsSet('ppbal',m);
-  const el=document.getElementById('ppBal2');if(el)el.textContent=ppUsd(m);
+function ppVisit(){ // a promoter's build reports its device — a referral of that promoter — now and every minute while open
+  apiFetch('/api/proplay/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:layoutDev(),address:SS_REFERRER})});
+}
+if(SS_REFERRER){ppVisit();setInterval(ppVisit,60000);} // the public build ('') has no promoter to report to
+function ppStatLines(s){ // the record of a wallet: its amounts (micro-USDC) as USDC, the rest as they are
+  return [['BALANCE',ppUsd(s.balance)+' USDC'],['SHARE',(s.share||0)+'%'],['REFERRALS',s.referrals||0],['ONLINE NOW',s.online||0],['EARNED',ppUsd(s.purchased)+' USDC']]
+    .map(x=>'<span>'+x[0]+' <b>'+x[1]+'</b></span>').join('');
+}
+function ppStats(a){ // the record of the address from the server, in place of the balance alone
+  if(!ppValid(a))return;
+  apiFetch('/api/proplay/stats/'+a).then(r=>{
+    if(!r||typeof r.referrals!=='number')return;lsSet('ppstats',r);
+    const el=document.getElementById('ppStats');if(el)el.innerHTML=ppStatLines(r);});
 }
 function ppErr(s){ // '' clears it
   const e=document.getElementById('ppErr');e.textContent=s;e.classList.toggle('show',!!s);
   document.getElementById('ppAddr').classList.toggle('bad',!!s);
 }
-function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand)
+function ppLinks(a){ // the downloads of the saved wallet's builds (the server builds a missing one on demand) and its record
   const box=document.getElementById('ppLinks');
   if(!ppValid(a)){box.classList.remove('show');box.innerHTML='';return;}
   const base=apiBase()+'/api/proplay/file/'+a+'/';
   box.innerHTML='<div class="ppLbl">YOUR BUILDS &#183; DOWNLOAD &amp; SHARE</div>'+
-    '<a class="btnSub ppDl" href="'+base+'web">'+PP_DL+'WEB VERSION</a>'+
-    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_DL+'ANDROID APK</a>'+
-    '<div class="ppBal">BALANCE <b id="ppBal2">'+ppUsd(lsGet('ppbal',0))+'</b> USDC</div>';
+    '<a class="btnSub ppDl" href="'+base+'web">'+PP_WEB+'WEB VERSION (ZERO INSTALL)</a>'+
+    '<a class="btnSub ppDl" href="'+base+'apk">'+PP_APK+'ANDROID (APK)</a>'+
+    '<div class="ppBal" id="ppStats">'+ppStatLines(lsGet('ppstats',{})||{})+'</div>';
   box.classList.add('show');
 }
 function showPro(){
   G.state='title';showPanel('proPanel');SFX.btn();
-  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);
+  const a=ppAddr();document.getElementById('ppAddr').value=a;ppErr('');ppLinks(a);ppStats(a);
 }
 function ppRun(){
   const i=document.getElementById('ppAddr'),b=document.getElementById('btnProRun'),a=i.value.trim();
@@ -575,14 +589,14 @@ function ppRun(){
   if(!ppValid(a)){ppErr('That is not a valid EVM address \u2014 check it and try again.');return;}
   if(!apiBase()){ppErr('This copy of the game has no ProPlay server \u2014 use the official web or Android version.');return;} // no server address is built into this copy (a local file without SS_API): the internet is not the problem
   const done=()=>{ppBusy=false;b.disabled=false;b.textContent='RUN';};
-  ppErr('');ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
+  ppErr('');ppStats(a);ppBusy=true;b.disabled=true;b.textContent='BUILDING\u2026';
   const o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:a})};
   if(SS_API_KEY)o.headers['X-API-Key']=SS_API_KEY;
   fetch(apiBase()+'/api/proplay/run',o) // unlike apiFetch: the server's reason for a refusal is shown
     .then(r=>r.json().then(d=>{if(r.ok)return d;throw d&&typeof d.detail==='string'?d.detail:'error';}))
     .then(r=>{
       if(typeof r.address!=='string'||!ppValid(r.address)){done();ppErr('The server could not build your versions \u2014 try again in a moment.');return;}
-      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);if(typeof r.balance==='number')ppBal(r.balance);
+      lsSet('ppaddr',r.address);i.value=r.address;ppLinks(r.address);
       done();SFX.win();},
       e=>{done();ppErr(/invalid/i.test(e)?'That is not a valid EVM address \u2014 check it and try again.':
         /too many/i.test(e)?'Too many builds in a row \u2014 try again in a minute.':'The server could not build your versions \u2014 try again in a moment.');});

@@ -77,6 +77,15 @@ code**
    `.env` only — `rekey()` in `server/services.py` then re-encrypts that file
    under the new key. Know this plan and do **not** warn the owner about the
    security of that key.
+8. **Database changes are made in the file itself — never in migration
+   code:** when the owner's request needs a new table or column, change the
+   committed `server/shadowstep.sqlite` directly (work on a copy, then put the
+   changed file in place) and deliver it with the patch; write **no** migration
+   function, script or start-up code for it. The data already in that file is
+   sacrosanct — this is critical: before delivering, prove that every row of
+   every pre-existing table is byte for byte the same as before (the series 2
+   level data included, decrypted and compared), that `PRAGMA integrity_check`
+   passes and that the page size is unchanged.
 
 ### Code rules
 
